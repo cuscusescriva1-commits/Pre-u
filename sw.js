@@ -4,7 +4,7 @@
 // - Iconos y manifest: se usan los guardados.
 // Cuando subas una versión nueva a GitHub, cambia VERSION (ej: 'presu-v2') para renovar lo guardado.
 const PREFIJO = 'presu:' + self.registration.scope + ':';
-const VERSION = PREFIJO + 'redesign-ios-v1';
+const VERSION = PREFIJO + 'redesign-ux-skills-v2';
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest',
   'iconos/apple-touch-icon.png', 'iconos/icon-192.png', 'iconos/icon-512.png', 'iconos/icon-maskable-512.png',
   'img/ejemplo-automatizacion.jpg'];
