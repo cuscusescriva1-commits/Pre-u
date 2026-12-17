@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pre$u</title>
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -607,12 +607,65 @@ input[type=date].texto{min-height:52px}
 .pg-flota{position:fixed;left:0;top:0;display:grid;pointer-events:none;z-index:60;filter:drop-shadow(0 6px 12px rgba(0,0,0,.22))}
 .pg-nota{color:var(--sub);font-size:13px;text-align:center;margin:12px 8px 0}
 @media (max-width:374.98px){.pg-pieza{--pgm:13px}.pg-hueco{height:96px}.pg-cruceta{grid-template-rows:repeat(3,44px)}}
+
+/* ===== Pre$u 2.0 · sistema visual iOS · rama de revisión ===== */
+:root{--radio-panel:24px;--radio-control:16px;--espacio:16px;--borde-cristal:rgba(255,255,255,.82);--cristal-solido:#fafafc;--sombra:0 2px 12px rgba(27,39,33,.045)}
+:root[data-tema="claro"],:root:not([data-tema="oscuro"]){--sub:#626268;--acento:#087e58;--verde:#087e58;--rojo:#c82f29;--acento-suave:rgba(14,159,110,.12)}
+@media(prefers-color-scheme:dark){:root:not([data-tema="claro"]){--sub:#a7a7ae;--acento:#34d399;--verde:#4cd97b;--rojo:#ff6961;--acento-suave:rgba(52,211,153,.15);--borde-cristal:rgba(255,255,255,.14);--cristal-solido:#242428;--sombra:none}}
+:root[data-tema="oscuro"]{--sub:#a7a7ae;--borde-cristal:rgba(255,255,255,.14);--cristal-solido:#242428;--sombra:none}
+.app{padding-left:16px;padding-right:16px;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.cab{margin-bottom:20px}.cab-hola{font-size:26px;letter-spacing:-.035em}.cab-sub{font-size:14px}
+.tarjeta{border-radius:var(--radio-panel);box-shadow:var(--sombra)}
+.app .tarjeta{margin-bottom:12px}
+.hero{padding:24px 18px 18px;position:relative}
+.hero-etq{font-size:15px;font-weight:600}.hero .grande{font-size:clamp(34px,12vw,52px);font-variant-numeric:tabular-nums;letter-spacing:-.045em;overflow-wrap:anywhere;line-height:1.13}
+.hero-fechas{font-size:14px}.hero .barrita{height:8px;margin-top:18px}
+.hero-progreso{display:flex;justify-content:space-between;gap:8px;margin-top:8px;text-align:left;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.hero-progreso span:last-child{text-align:right}
+.hero-sobra{font-size:13px;line-height:1.5;margin:12px 0 0}
+.hero-actual{margin-top:8px;color:var(--txt);font-size:14px}
+.hero-detalle{margin-top:14px;text-align:left;border-top:1px solid var(--sep)}
+.hero-detalle summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:var(--acento);font-weight:650;list-style:none}
+.hero-detalle summary::-webkit-details-marker{display:none}.hero-detalle summary::after{content:'+';font-size:22px;font-weight:400}.hero-detalle[open] summary::after{content:'−'}
+.hero-detalle .desglose{margin-top:0}.hero-detalle .linea{gap:12px}.hero-detalle .linea b{flex:none}
+.inicio-metricas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.inicio-metrica{padding:14px 12px;margin:0!important;min-width:0}.inicio-metrica span{display:block;color:var(--sub);font-size:13px}.inicio-metrica b{display:block;font-size:21px;letter-spacing:-.035em;line-height:1.25;margin:4px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.inicio-metrica small{display:block;font-size:12px;color:var(--sub)}
+.inicio-accion{display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:12px;min-height:54px}.inicio-accion svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.inicio-recientes .cab-tarjeta{margin-bottom:5px}.inicio-recientes .mov{cursor:default}.inicio-recientes .mov .cant{font-variant-numeric:tabular-nums}
+.apuntar{scroll-margin-top:calc(12px + env(safe-area-inset-top))}.apuntar .importe{font-variant-numeric:tabular-nums;max-width:100%}.prev-gasto{color:var(--sub);text-align:center;font-size:14px;margin:10px 0 0;min-height:1.4em}.prev-gasto:empty{display:none}
+.barra{width:calc(100% - 24px);max-width:436px;padding:5px;border-radius:30px;background:var(--cristal-solido);border:1px solid var(--borde-cristal);box-shadow:0 8px 26px rgba(0,0,0,.13),inset 0 1px 0 var(--borde-cristal)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.barra{background:var(--barra);-webkit-backdrop-filter:blur(16px) saturate(155%);backdrop-filter:blur(16px) saturate(155%)}}
+.barra button{min-height:54px;border-radius:24px;font-size:12px;gap:4px;justify-content:center;transition:background .18s ease,color .18s ease,transform .15s ease;white-space:nowrap}.barra button.on{box-shadow:inset 0 1px 0 var(--borde-cristal)}.barra svg{width:24px;height:24px}
+@media(max-width:374px){.barra button{font-size:10px}.inicio-metrica b{font-size:18px}}
+.boton{border-radius:var(--radio-control);min-height:48px;transition:transform .15s ease,opacity .15s ease}
+.boton:active:not(:disabled),.mini-b:active:not(:disabled),.barra button:active,.atras:active{transform:scale(.97)}
+.atras,.nav-per>button,.paso-n button,.paso-dia button,.pago .quitar-pago,.res-fila .tick{width:44px;height:44px;min-width:44px;min-height:44px}
+.mini-b,.chip,.seg button,.fila .enlace,.cab-tarjeta .enlace,.deu-mas{min-height:44px}
+.interruptor{min-height:31px;position:relative}.interruptor::before{content:'';position:absolute;inset:-7px -1px}
+.mov,.res-fila,.lv-f{min-height:52px}.mov .cant,.res-fila .cant,.lv-f .c,.obj-fila .cant{font-variant-numeric:tabular-nums}
+.mov .txt span,.res-fila .txt span,.nota,.cat-n,.etq{font-size:14px}
+.cat-n{font-size:12.5px}
+.hoja{border-radius:30px 30px 0 0;overscroll-behavior:contain;padding-top:12px}
+.hoja h2{font-size:23px;line-height:1.25}.hoja .asa{width:42px}
+.hoja .tarjeta{border-radius:20px}.hoja textarea{font-size:16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.app,.cuerpo,.hoja,.velo,.barra button,.boton,.mini-b,.barrita i,.progreso i,#aviso,#deshacer{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-transparency:reduce){.barra{background:var(--cristal-solido);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+
+/* Historial, objetivos y estados accesibles */
+[hidden]{display:none!important}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mov-busqueda{display:flex;gap:8px;margin:0 0 10px}.mov-busqueda input{min-width:0;flex:1;background:var(--card);font-size:16px;box-shadow:none;padding:12px}
+.mov-busqueda select{max-width:42%;min-height:44px;border:0;border-radius:14px;padding:8px;color:var(--txt);background:var(--card);font:inherit;font-size:16px}
+.mov-sin{padding:10px 0}.mov .borrar{min-width:44px;min-height:44px;text-align:right;padding:8px}
+.obj-pct{font-weight:700!important;color:var(--acento)!important}.obj-fila .barrita{height:8px}
+@media(max-width:350px){.hero-progreso{flex-wrap:wrap}.barra button{font-size:9.5px}}
 </style>
 </head>
 <body>
 
 <div id="raiz"></div>
-<div id="aviso"></div>
+<div id="aviso" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 // =====================================================================
@@ -1834,14 +1887,14 @@ function pintarApp(conAnimacion) {
   if (v.montar) v.montar();
 }
 function irA(v) {
-  if (v === vista) return window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (v === vista) return window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   if (vista === 'games') pgPausar();   // 🎮 al salir de Games, Snake se para
   vista = v; otraCantidad = false; subAj = '';
   pintarApp(true); window.scrollTo(0, 0);
 }
 function barra() {
-  return `<nav class="barra">${[['inicio', 'Inicio'], ['movimientos', 'Movimientos'], ['calendario', 'Calendario'], ['resumen', 'Resumen']].map(([v, t]) =>
-    `<button data-v="${v}" class="${vista === v ? 'on' : ''}">${ICONOS[v]}<span>${t}</span></button>`).join('')}</nav>`;
+  return `<nav class="barra" aria-label="Navegación principal">${[['inicio', 'Inicio'], ['movimientos', 'Movimientos'], ['calendario', 'Calendario'], ['resumen', 'Resumen']].map(([v, t]) =>
+    `<button type="button" data-v="${v}" ${vista === v ? 'aria-current="page"' : ''} class="${vista === v ? 'on' : ''}">${ICONOS[v]}<span>${t}</span></button>`).join('')}</nav>`;
 }
 const botonAjustes = `<button class="atras" id="bAjustes" aria-label="Ajustes">${ICONOS.ajustes}</button>`;
 
@@ -1960,25 +2013,34 @@ function vistaInicio() {
     `<button class="chip ${sel === k.id ? 'on' : ''} ${quitar === k.id ? 'apagado' : ''}" data-v="${k.id}">${k.emoji} ${esc(k.nombre)}</button>`).join('')}</div>`;
   const atajos = listaAtajos(F.tipo), ultimo = F.tipo === 'gasto' ? ultimoGasto() : null;
   const hucha = gasto && c.hucha !== null;
+  const diasRestantes = Math.max(1, Math.round((aUTC(c.fin) - aUTC(h)) / 864e5) + 1);
+  const proximoCobro = D.ingresos.flatMap(it => fechasDe(it, masDias(h, 1), masDias(h, 366)).filter(f => !D.cambios[clave(it, f)])).sort()[0];
+  const diasCobro = proximoCobro ? Math.round((aUTC(proximoCobro) - aUTC(h)) / 864e5) : null;
+  const recientes = D.movimientos.filter(m => m.fecha <= h && !m.sinCuenta && ['gasto','ingreso','traspaso'].includes(m.tipo)).slice().sort((a,b) => b.fecha.localeCompare(a.fecha) || (b.ts || 0) - (a.ts || 0)).slice(0,3);
   const html = `
     <div class="cab"><div class="cab-izq">${LOGO}<div><div class="cab-hola">Hola, ${esc(D.nombre)}</div>
       <div class="cab-sub">${mayus(DIAS_NOMBRE[diaSemana(h)])}, ${+h.slice(8)} de ${MESES_L[+h.slice(5, 7) - 1]}</div></div></div>${botonAjustes}</div>
+    <div class="tarjeta hero">
+      <div class="hero-etq">Disponible ${mes ? 'este mes' : 'esta semana'}</div>
+      <div class="grande ${c.queda < 0 ? 'neg' : 'pos'}">${eur(c.queda)}</div>
+      ${espera ? `<div class="hero-espera">Cuando llegue ${esc(espera.txt)}: <b>${eur(espera.queda)}</b> · pendiente de confirmar</div>` : ''}
+      <div class="hero-fechas">${rango}</div>
+      <div class="barrita" role="progressbar" aria-label="Presupuesto consumido" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.total>0?Math.round(Math.max(0,Math.min(100,c.gastado/c.total*100))):c.gastado>0?100:0}"><i class="${c.queda < 0 ? 'neg' : ''}" style="width:${c.total>0?Math.max(0,Math.min(100,c.gastado/c.total*100)):c.gastado>0?100:0}%"></i></div>
+      <div class="hero-progreso"><span>Gastado: ${eur(r2(c.gastado-prog))}${prog?' · + programado':''}</span><span>Presupuesto: ${eur(c.total)}</span></div>
+      <div class="hero-sobra">${fraseSobra(c.queda, mes)}</div>
+      <details class="hero-detalle"><summary>Ver desglose del presupuesto</summary><div class="desglose">${filas.map(([a, b]) => `<div class="linea"><span>${a}</span><b>${b}</b></div>`).join('')}
+        ${(t => t ? `<div class="nota">${t}</div>` : '')(hayMensual && c.ciclo ? notaCiclo(c.ciclo) : '')}</div></details>
+    </div>
+    <div class="inicio-metricas">
+      <div class="tarjeta inicio-metrica"><span>Disponible por día</span><b>${eur(Math.max(0,c.queda) / diasRestantes)}</b><small>${diasRestantes} ${diasRestantes===1?'día restante':'días restantes'}</small></div>
+      <div class="tarjeta inicio-metrica"><span>Próximo cobro previsto</span><b>${diasCobro===null?'Sin fecha':diasCobro===1?'Mañana':diasCobro+' días'}</b><small>${proximoCobro?fechaCorta(proximoCobro):'No hay cobros programados'}</small></div>
+    </div>
+    <button class="boton inicio-accion" id="iApuntar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Apuntar gasto</button>
+    ${tarjetaVuelta}${pregunta}
     ${D.applePay ? `<div class="tarjeta applepay"><div class="ico" style="font-size:24px">📲</div>
       <div class="txt"><b>Pagos de Apple Pay</b><span>Trae lo que has pagado con el iPhone</span></div>
       <button class="mini-b si" id="bApplePay">Traer</button></div>` : ''}
-    ${tarjetaVuelta}${pregunta}
-    <div class="tarjeta hero">
-      ${espera ? `<div class="hero-etq">Te quedará ${mes ? 'este mes' : 'esta semana'}</div>
-      <div class="grande espera">${eur(espera.queda)}</div>
-      <div class="hero-espera">⏳ Cuando te llegue ${espera.txt} · contesta arriba</div>`
-      : `<div class="hero-etq">Te queda ${mes ? 'este mes' : 'esta semana'}</div>
-      <div class="grande ${c.queda < 0 ? 'neg' : 'pos'}">${eur(c.queda)}</div>`}
-      <div class="hero-fechas">${rango}</div>
-      <div class="barrita"><i class="${qH < 0 ? 'neg' : ''}" style="width:${pctH}%"></i></div>
-      <div class="hero-sobra">${fraseSobra(qH, mes)}</div>
-      <div class="desglose">${filas.map(([a, b]) => `<div class="linea"><span>${a}</span><b>${b}</b></div>`).join('')}
-        ${(t => t ? `<div class="nota">${t}</div>` : '')(hayMensual && c.ciclo ? notaCiclo(c.ciclo) : '')}</div>
-    </div>
+
     ${(tc => tc ? `<div class="tarjeta cuadra-aviso"><div class="ca-txt">${tc.tiempo ? `<b>⚖️ ${soloEfectivo() ? '¿Cuentas tu dinero?' : '¿Comprobamos con tu banco?'}</b>
       <span>Hace ${tc.dias >= 14 ? Math.floor(tc.dias / 7) + ' semanas' : tc.dias + ' días'} que no lo miras. Si se te olvidó apuntar algo, Pre$u cree que tienes más de lo que tienes. Es un momento.</span>
       ${D.cuadreMensual ? '' : '<button class="enlace ca-mes" id="iCuadrarMes">Pregúntame solo una vez al mes</button>'}`
@@ -1996,17 +2058,18 @@ function vistaInicio() {
     ${!vuelta && tocaCopia() ? `<div class="tarjeta copia-aviso"><span class="deu-ico">💾</span><span class="txt">Haz una copia de seguridad<small>${textoUltimaCopia()}</small></span>
       <button class="mini-b si" id="iCopia">Hacer</button><button class="cerrar" id="iCopiaNo" aria-label="Ahora no">✕</button></div>` : ''}
     ${lineaDeudas()}
+    ${recientes.length ? `<div class="tarjeta inicio-recientes"><div class="cab-tarjeta"><h2 class="tit-tarjeta">Últimos movimientos</h2><button class="enlace" id="iRecientes">Ver todos</button></div>${recientes.map(m=>`<div class="mov"><div class="ico">${m.tipo==='gasto'?esc(emojiCat(m.cat||'Otros')):m.tipo==='ingreso'?'↓':'↔'}</div><div class="txt"><b>${esc(m.desc||'Movimiento')}</b><span>${esc(textoFecha(m.fecha))}</span></div><div class="cant ${m.tipo==='ingreso'?'mas':''}">${m.tipo==='gasto'?'−':m.tipo==='ingreso'?'+':''}${eur(m.importe)}</div></div>`).join('')}</div>` : ''}
     <div class="tarjeta apuntar" id="fApuntar">
       <div class="tit-tarjeta">Apuntar</div>
       ${seg('aTipo', D.cuentas.length > 1 ? [['gasto', 'Gasto'], ['ingreso', 'Ingreso'], ['traspaso', 'Traspaso']] : [['gasto', 'Gasto'], ['ingreso', 'Ingreso extra']], F.tipo)}
       ${atajos.length || ultimo ? `<div class="atajos" id="aAtajos">${ultimo ? `<button class="chip repetir" id="aRepetir" aria-label="Repetir el último gasto">↻ Repetir ${emojiCat(ultimo.cat || 'Otros')} ${esc(ultimo.desc)} · ${eur(ultimo.importe)}</button>` : ''}${atajos.map((m, i) => `<button class="chip" data-i="${i}">${m.cat ? emojiCat(m.cat) : '💶'} ${esc(m.desc)}</button>`).join('')}</div>` : ''}
-      <input id="aImp" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(F.importe)}">
+      <input id="aImp" aria-label="Importe del movimiento en euros" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(F.importe)}">
       ${gasto ? `<div class="cats-desliza" id="aCats">${D.categorias.map(k =>
         `<button class="cat-t ${F.cat === k ? 'on' : ''} ${k.length > 10 ? 'largo' : ''}" data-v="${esc(k)}"><span class="cat-e">${emojiCat(k)}</span><span class="cat-n">${esc(k)}</span></button>`).join('')}<button class="cat-t cat-mas" id="aCatMas" aria-label="Nueva categoría"><span class="cat-e">＋</span></button></div>` : ''}
       ${trasp ? `<p class="nota" style="margin:2px 2px 0;text-align:center">Pasar dinero de una cuenta a otra (ej: sacar del cajero). No cambia lo que te queda.</p>
         <div class="etq">¿De dónde sale?</div>${chipsCta('aDe', F.cuenta)}
         <div class="etq">¿A dónde va?</div>${chipsCta('aA', F.a, F.cuenta)}`
-      : `<input id="aDesc" class="texto campo" type="text" maxlength="40" enterkeyhint="done" autocomplete="off"
+      : `<input id="aDesc" aria-label="Concepto del movimiento" class="texto campo" type="text" maxlength="40" enterkeyhint="done" autocomplete="off"
         placeholder="${gasto ? '¿En qué? (ej: café)' : '¿De qué? (ej: bizum de Pau)'}" value="${esc(F.desc)}">
       ${D.cuentas.length > 1 ? `<div class="etq">${gasto ? '¿Con qué has pagado?' : '¿Dónde te ha llegado?'}</div>${chipsCta('aCuentas', F.cuenta)}` : ''}`}
       <div class="fila"><span>📅 ${textoFecha(F.fecha)}</span><button class="enlace" id="aCambiarFecha">${F.verFecha ? 'Listo' : 'Cambiar'}</button></div>
@@ -2014,6 +2077,7 @@ function vistaInicio() {
       ${hucha ? `<div class="fila"><span>🐷 Pagar con la hucha<small>Te quedan ${eur(c.hucha)} · no cuenta ${mes ? 'este mes' : 'esta semana'}</small></span>
         <button class="interruptor ${F.hucha ? 'on' : ''}" id="aHucha" aria-label="Pagar con la hucha"></button></div>` : ''}
       <button class="boton" id="bGuardar">${trasp ? 'Guardar traspaso' : gasto ? (F.hucha ? 'Pagar con la hucha' : 'Guardar gasto') : 'Guardar ingreso'}</button>
+      <p class="prev-gasto" id="iPrevGasto" aria-live="polite"></p>
       ${gasto && !F.hucha ? '<button class="boton contorno" id="bDividir">👥 Dividir o apuntar deuda</button>' : ''}
     </div>`;
 
@@ -2021,6 +2085,18 @@ function vistaInicio() {
     html,
     montar() {
       if ($('bApplePay')) $('bApplePay').onclick = traerApplePay;
+      $('iApuntar').onclick = () => {
+        if (F.tipo !== 'gasto' && (F.importe || F.desc)) { $('fApuntar').scrollIntoView({block:'start'}); return; }
+        if (F.tipo !== 'gasto') { F = formVacio('gasto'); pintarApp(); }
+        $('fApuntar').scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+      };
+      if ($('iRecientes')) $('iRecientes').onclick = () => { movIni = null; irA('movimientos'); };
+      const actualizarPrev = () => {
+        const n = num(F.importe), f = F.fecha || h;
+        $('iPrevGasto').textContent = F.tipo === 'gasto' && !F.hucha && Number.isFinite(n) && r2(n)>0 && f>=c.ini && f<=c.fin
+          ? 'Si es un gasto normal, te quedarían ' + eur(r2(c.queda-r2(n))) : '';
+      };
+      actualizarPrev();
       if (p) {
         const k = clave(p.item, p.fecha);
         const responder = (v, t) => { D.cambios[k] = v; guardarDatos(); otraCantidad = false; aviso(t); pintarApp(); };
@@ -2035,7 +2111,7 @@ function vistaInicio() {
         };
       }
       segmento('aTipo', v => { if (v === F.tipo) return; F = formVacio(v); pintarApp(); });
-      $('aImp').oninput = e => { F.importe = e.target.value; };
+      $('aImp').oninput = e => { F.importe = e.target.value; actualizarPrev(); };
       if ($('aDesc')) $('aDesc').oninput = e => { F.desc = e.target.value; };
       // Traspaso: de dónde y a dónde (si eliges la misma, se cambia la otra)
       document.querySelectorAll('#aDe .chip').forEach(b => b.onclick = () => {
@@ -2077,7 +2153,7 @@ function vistaInicio() {
       if ($('aFecha')) $('aFecha').onchange = $('aFecha').oninput = e => {
         const v = e.target.value;
         if (!v || v < fechaMin() || v > fechaMax()) return;
-        F.fecha = v === h ? '' : v;
+        F.fecha = v === h ? '' : v; actualizarPrev();
         document.querySelector('#fApuntar .fila span').textContent = '📅 ' + textoFecha(F.fecha);
       };
       if ($('aHucha')) $('aHucha').onclick = () => { F.hucha = !F.hucha; pintarApp(); };
@@ -2276,7 +2352,7 @@ function listaAtajos(tipo) {
 
 function guardarMovimiento() {
   const imp = num(F.importe), gasto = F.tipo === 'gasto';
-  if (!(imp > 0)) { aviso('Escribe la cantidad'); $('aImp').focus(); return; }
+  if (!Number.isFinite(imp) || !(r2(imp) > 0) || !Number.isSafeInteger(Math.round(imp*100))) { aviso('Escribe una cantidad válida'); $('aImp').focus(); return; }
   if (F.tipo === 'traspaso') {
     const de = cuentaApp(F.cuenta), a = F.a;
     if (!a || a === de || !D.cuentas.some(k => k.id === a)) return aviso('Elige a qué cuenta va');
@@ -2838,7 +2914,7 @@ function usarTextoPagos(texto, desdePortapapeles) {
 function abrirEnlace(url) { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
 const NOMBRE_ATAJO = 'Pre$u';
 // 📊 Contador anónimo: nombre de la cuenta de GoatCounter (lo de antes de .goatcounter.com). Vacío = no cuenta nada. Ver «Contador anónimo» abajo del todo.
-const CONTADOR = 'presu-app';   // nombre de la cuenta de GoatCounter (lo de antes de .goatcounter.com)
+const CONTADOR = '';   // nombre de la cuenta de GoatCounter (lo de antes de .goatcounter.com)
 const ENLACE_ATAJO = 'https://www.icloud.com/shortcuts/2d1d5c5068134b6fb1d3a93f0815c10e';   // enlace de iCloud del atajo «Pre$u»
 
 function hojaRescate(motivo) {
@@ -3122,6 +3198,8 @@ function vistaMovimientos() {
       ${fijos.length ? `<div class="sec-tit">Lo fijo ${esActual ? (mes ? 'de este mes' : 'de esta semana') : (mes ? 'del mes' : 'de la semana')}</div>
         <div class="tarjeta lista" id="mFijos">${fijos.map(filaFijo).join('')}</div>` : ''}
       <div class="sec-tit">Lo que has apuntado</div>
+      <div class="mov-busqueda"><input type="search" class="texto campo" id="mBuscar" aria-label="Buscar movimientos del periodo" placeholder="Buscar movimientos"><label for="mTipo" class="sr-only">Tipo de movimiento</label><select id="mTipo"><option value="">Todos</option><option value="gasto">Gastos</option><option value="ingreso">Ingresos</option><option value="traspaso">Traspasos</option><option value="apartar">Apartados</option></select></div>
+      <p class="nota mov-sin" id="mSin" hidden role="status">No hay movimientos que coincidan.</p>
       <div class="tarjeta lista" id="mMovs">${movs.length ? movs.map(filaMov).join('')
         : `<div class="vacio">${futuro ? 'Nada apuntado para estas fechas.' : esActual ? 'Aún no has apuntado nada ' + (mes ? 'este mes' : 'esta semana') + '.<br>Apunta desde Inicio.' : 'No apuntaste nada.'}</div>`}</div>
       ${antes.length ? `<div class="sec-tit">Antes de empezar (no cuentan)</div>
@@ -3133,6 +3211,18 @@ function vistaMovimientos() {
         movIni = anterior; pintarApp();
       };
       $('mSig').onclick = () => { if (ini >= ultimo) return aviso('Puedes mirar hasta un año adelante'); movIni = siguientePeriodo(ini, P); pintarApp(); };
+      const normalizar = v => String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      const filtrar = () => {
+        const q=normalizar($('mBuscar').value.trim()), t=$('mTipo').value;
+        let n=0;
+        document.querySelectorAll('#mMovs .mov').forEach(el=>{
+          const m=movs.find(x=>x.id===el.dataset.id);
+          const coincide=!!m&&(!t||m.tipo===t)&&(!q||normalizar(el.textContent).includes(q));
+          el.hidden=!coincide;if(coincide)n++;
+        });
+        $('mSin').hidden=!(movs.length>0&&n===0);
+      };
+      $('mBuscar').oninput=filtrar;$('mTipo').onchange=filtrar;
       document.querySelectorAll('#mFijos .mov').forEach(el => el.onclick = () => hojaFijo(fijos[+el.dataset.k]));
       document.querySelectorAll('#mMovs .mov, #mAntes .mov').forEach(el => {
         el.onclick = () => { const m = D.movimientos.find(x => x.id === el.dataset.id); if (m && esProgramado(m) && m.fecha > h) hojaProgramar(m); else hojaMovimiento(el.dataset.id); };
@@ -3161,6 +3251,7 @@ function abrirHoja(construir) {
   document.querySelectorAll('.velo, .hoja').forEach(e => e.remove());
   const velo = document.createElement('div'), hoja = document.createElement('div');
   velo.className = 'velo'; hoja.className = 'hoja'; hoja.id = 'hoja';
+  hoja.setAttribute('role','dialog'); hoja.setAttribute('aria-label','Opciones'); hoja.tabIndex = -1;
   document.body.append(velo, hoja);
   hojaActual = construir; pintarHoja();
   void hoja.offsetHeight;   // para que se vea la animación
@@ -3193,10 +3284,10 @@ function arrastrarHoja(hoja, velo) {
     hoja.style.transition = ''; velo.style.transition = ''; hoja.style.transform = ''; velo.style.opacity = '';
     if (dy > Math.min(140, hoja.offsetHeight * 0.3) || (dy > 40 && rapido)) cerrarHoja();   // si no, vuelve a su sitio
   };
-  hoja.addEventListener('touchstart', e => empezar(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  hoja.addEventListener('touchstart', e => { if (e.touches.length!==1 || e.target.closest('button,input,textarea,select,a,label')) { estado='no'; return; } empezar(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   hoja.addEventListener('touchmove', e => mover(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
   hoja.addEventListener('touchend', soltar);
-  hoja.addEventListener('touchcancel', soltar);
+  hoja.addEventListener('touchcancel', () => { estado='no'; hoja.style.transition=''; velo.style.transition=''; hoja.style.transform=''; velo.style.opacity=''; });
   // Con ratón (para probar en el ordenador): arrastrando desde una zona sin botones
   hoja.addEventListener('mousedown', e => {
     if (e.button || e.target.closest('button, input, textarea, select, a, label')) return;
@@ -3208,7 +3299,8 @@ function arrastrarHoja(hoja, velo) {
 }
 function pintarHoja() {
   const h = hojaActual(), el = $('hoja');
-  el.innerHTML = '<div class="asa"></div>' + h.html;
+  el.innerHTML = '<div class="asa" aria-hidden="true"></div>' + h.html;
+  const titulo = el.querySelector('h2'); if (titulo) { titulo.id = titulo.id || 'tituloHoja'; el.setAttribute('aria-labelledby',titulo.id); } else el.removeAttribute('aria-labelledby');
   if ($('hCancelar')) $('hCancelar').onclick = cerrarHoja;
   if (h.montar) h.montar();
 }
@@ -4871,7 +4963,7 @@ function filaObjetivo(o, c) {
   const i = infoObjetivo(o, c);
   return `<div class="obj-fila" data-obj="${o.id}"><div class="ico">${o.emoji || '🎯'}</div>
     <div class="txt"><b>${esc(o.nombre)}</b><span>${esc(i.sub)}</span>${o.meta > 0 ? `<div class="barrita"><i class="${i.hecho ? 'hecho' : ''}" style="width:${i.pct.toFixed(1)}%"></i></div>` : ''}</div>
-    <div class="cant">${eur(i.lleva)}${o.meta > 0 ? `<small>de ${eur(o.meta)}</small>` : ''}</div></div>`;
+    <div class="cant">${eur(i.lleva)}${o.meta > 0 ? `<small>de ${eur(o.meta)}</small><small class="obj-pct">${Math.max(0,Math.round(i.pct))}%</small>` : ''}</div></div>`;
 }
 // Resumen: tarjeta «Tus objetivos» (siempre: si no hay, invita a crear uno)
 function tarjetaObjetivos(c) {

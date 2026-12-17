@@ -3,7 +3,8 @@
 // - La página (index.html): primero intenta la versión nueva de internet; si no hay conexión, usa la guardada.
 // - Iconos y manifest: se usan los guardados.
 // Cuando subas una versión nueva a GitHub, cambia VERSION (ej: 'presu-v2') para renovar lo guardado.
-const VERSION = 'presu-v36';
+const PREFIJO = 'presu:' + self.registration.scope + ':';
+const VERSION = PREFIJO + 'redesign-ios-v1';
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest',
   'iconos/apple-touch-icon.png', 'iconos/icon-192.png', 'iconos/icon-512.png', 'iconos/icon-maskable-512.png',
   'img/ejemplo-automatizacion.jpg'];
@@ -14,13 +15,13 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(claves => Promise.all(claves.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(claves => Promise.all(claves.filter(k => k.startsWith(PREFIJO) && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req)
       .then(r => {
@@ -28,8 +29,8 @@ self.addEventListener('fetch', e => {
         if (r.ok && r.type === 'basic' && !r.redirected) { const copia = r.clone(); caches.open(VERSION).then(c => c.put('index.html', copia)); }
         return r;
       })
-      .catch(() => caches.match('index.html').then(r => r || caches.match('./'))));
+      .catch(() => caches.open(VERSION).then(c => c.match('index.html').then(r => r || c.match('./')))));
     return;
   }
-  e.respondWith(caches.match(req).then(r => r || fetch(req)));
+  e.respondWith(caches.open(VERSION).then(c => c.match(req)).then(r => r || fetch(req)));
 });
