@@ -34,6 +34,41 @@ function smoke(){
   check('saldo confirmado y pendiente separados',()=>{reset();D.inicial=0;D.ingresos=[{id:'p',tipo:'otro',nombre:'Ingreso ficticio',emoji:'💶',importe:100,frec:'semana',dia:diaSemana(h),cuenta:'a'}];D.hoyNo=['p'];const c=calcular(D);const html=vistaInicio().html;return c.pendientes.length===1&&c.queda===0&&html.includes('Disponible esta semana')&&html.includes('pendiente de confirmar')});
   check('modo mensual',()=>{reset();D.periodo='mes';return calcular(D).queda===200&&vistaInicio().html.includes('Disponible este mes')});
   check('sin rastreo en rama',()=>CONTADOR==='');
+  const muestra = { id:'g1', tipo:'gasto', desc:'Café de mañana', cat:'Comida', importe:2.5, fecha:h, cuenta:'a' };
+  const filtro = (q='',tipo='',cuenta='')=>({q,tipo,cuenta});
+  check('entrada cerrada inicialmente y junto a su botón',()=>{reset();entradaAbierta=false;const html=vistaInicio().html;return /id="fApuntar"[^>]+hidden/.test(html)&&html.indexOf('id="iApuntar"')<html.indexOf('id="fApuntar"')&&html.indexOf('id="fApuntar"')<html.indexOf('inicio-metricas')});
+  check('entrada abierta mantiene borrador',()=>{reset();entradaAbierta=true;F.importe='12,50';F.desc='Comida';const html=vistaInicio().html;return html.includes('aria-expanded="true"')&&!/id="fApuntar"[^>]+hidden/.test(html)&&html.includes('value="12,50"')&&html.includes('value="Comida"')});
+  check('abrir y cerrar sin guardar ni perder borrador',()=>{
+    reset();vista='inicio';F.importe='12,50';let foco=0,scroll=0,pressed='';
+    const original=document.getElementById, elementos={fApuntar:{hidden:true,querySelector:()=>null,scrollIntoView:()=>scroll++},iApuntar:{setAttribute:(k,v)=>pressed=v,focus:()=>foco++},iApuntarTexto:{},aImp:{focus:()=>foco++}};
+    document.getElementById=id=>elementos[id]||null;
+    const prev=JSON.stringify(D);
+    try { mostrarEntrada(true,true);const abierta=!elementos.fApuntar.hidden&&pressed==='true';mostrarEntrada(false);return abierta&&elementos.fApuntar.hidden&&pressed==='false'&&F.importe==='12,50'&&JSON.stringify(D)===prev&&foco===2&&scroll===1; } finally {document.getElementById=original;}
+  });
+  check('cambiar tipo conserva importe/fecha y reinicia confirmaciones',()=>{
+    reset();D.cuentas.push({id:'b',nombre:'Efectivo'});const viejo={...F,importe:'18,20',desc:'Ejemplo',fecha:h,hucha:true,fondosVisto:true};
+    const nuevo=cambiarTipoEntrada(viejo,'traspaso');
+    return nuevo.tipo==='traspaso'&&nuevo.importe==='18,20'&&nuevo.desc==='Ejemplo'&&nuevo.fecha===h&&nuevo.cuenta==='a'&&nuevo.a==='b'&&!nuevo.hucha&&!nuevo.fondosVisto;
+  });
+  check('guardar movimiento real con DOM simulado',()=>{
+    reset();entradaAbierta=true;F={...F,importe:'12,50',desc:'Café ficticio',cat:'Comida'};
+    const pintarAntes=pintarApp,avisoAntes=aviso,scrollAntes=window.scrollTo;
+    try{pintarApp=()=>{};aviso=()=>{};window.scrollTo=()=>{};guardarMovimiento();return D.movimientos.length===1&&D.movimientos[0].importe===12.5&&calcular(D).queda===187.5&&!entradaAbierta&&!F.importe&&leer('presu').movimientos.length===1;}
+    finally{pintarApp=pintarAntes;aviso=avisoAntes;window.scrollTo=scrollAntes;}
+  });
+  check('error de importe no crea movimientos ni cierra borrador',()=>{
+    reset();entradaAbierta=true;F.importe='0';const original=document.getElementById, error={hidden:true}, input={focus(){},setAttribute(){}};
+    document.getElementById=id=>id==='aError'?error:id==='aImp'?input:null;
+    try{guardarMovimiento();return D.movimientos.length===0&&entradaAbierta&&!error.hidden&&error.textContent.includes('mayor que cero');}
+    finally{document.getElementById=original;}
+  });
+  check('búsqueda por palabras, mayúsculas y acentos',()=>{reset();return coincideMovimiento(muestra,filtro('CAFE manana'))&&coincideMovimiento(muestra,filtro('comida banco'))&&!coincideMovimiento(muestra,filtro('alquiler'))});
+  check('filtros combinados y cuenta de destino',()=>{reset();D.cuentas.push({id:'b',nombre:'Efectivo'});const t={...muestra,tipo:'traspaso',a:'b'};return coincideMovimiento(muestra,filtro('cafe','gasto','a'))&&!coincideMovimiento(muestra,filtro('cafe','ingreso','a'))&&!coincideMovimiento(muestra,filtro('','gasto','b'))&&coincideMovimiento(t,filtro('efectivo','traspaso','b'))&&!coincideMovimiento({...muestra,sinCuenta:true},filtro('','','a'))});
+  check('consulta conserva filtros sin tocar datos; cuenta nombre escapada',()=>{reset();D.cuentas.push({id:'b',nombre:'<Efectivo>'});movFiltro={q:'café "especial"',tipo:'gasto',cuenta:'b'};const before=JSON.stringify(D),html=vistaMovimientos().html;return html.includes('id="mCuenta"')&&html.includes('café &quot;especial&quot;')&&html.includes('value="gasto" selected')&&html.includes('value="b" selected')&&html.includes('&lt;Efectivo&gt;')&&JSON.stringify(D)===before});
+  check('movimientos recientes abren el detalle existente',()=>{reset();D.movimientos.push(muestra);return vistaInicio().html.includes('data-id="g1"')&&vistaInicio().html.includes('Café de mañana')});
+  check('analítica arriba y selección accesible',()=>{reset();D.movimientos.push(muestra);resSel=null;const html=vistaResumen().html;return html.indexOf('id="rCatTarj"')<html.indexOf('Deberías tener')&&html.includes('class="cat-eleccion" aria-pressed="false"')&&html.includes('Mostrar gasto total')&&html.includes(eur(2.5))});
+  check('sin fuga de datos al abrir/cerrar visualizaciones',()=>{reset();const antes=JSON.stringify(D);vistaInicio();vistaMovimientos();vistaResumen();vistaCalendario();vistaAjustes();return JSON.stringify(D)===antes});
+
   return results;
 }
 const results = new Function('document','window','localStorage','navigator','location','setTimeout','clearTimeout',script+'\nreturn ('+smoke.toString()+')();')(document,window,localStorage,{userAgent:'iPhone',onLine:false},{hostname:'localhost',protocol:'file:'},()=>0,()=>{});
