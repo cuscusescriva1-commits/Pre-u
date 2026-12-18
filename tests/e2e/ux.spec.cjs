@@ -93,3 +93,60 @@ test('barra animada: conserva nodo, foco, estado activo y datos al cambiar de pe
   await expect(page.locator('.barra [aria-current=page]')).toHaveCount(1);
   expect(errores).toEqual([]);
 });
+test('feedback de presión sin disparar acciones al arrastrar o cancelar',async ({page})=>{
+  const errores=await iniciar(page),antes=await estado(page);
+  const target=page.locator('#iSimular');
+  await target.dispatchEvent('pointerdown',{isPrimary:true,button:0,pointerId:42,clientX:40,clientY:100,pointerType:'touch'});
+  await expect(target).toHaveAttribute('data-ux-press','button');
+  await expect.poll(()=>target.evaluate(el=>parseFloat(getComputedStyle(el).scale))).toBeLessThan(.99);
+  await target.dispatchEvent('pointermove',{isPrimary:true,pointerId:42,clientX:40,clientY:130,pointerType:'touch'});
+  await expect(target).not.toHaveAttribute('data-ux-press','button');
+  await target.dispatchEvent('pointerdown',{isPrimary:true,button:0,pointerId:43,clientX:40,clientY:100,pointerType:'touch'});
+  await target.dispatchEvent('pointercancel',{isPrimary:true,pointerId:43,pointerType:'touch'});
+  await expect(target).not.toHaveAttribute('data-ux-press','button');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await estado(page)).toBe(antes);
+  await target.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await estado(page)).toBe(antes);
+  expect(errores).toEqual([]);
+});
+test('segmento animado sobre DOM renovado, estado seleccionado y movimiento reducido',async ({page})=>{
+  const errores=await iniciar(page),antes=await estado(page);
+  await page.locator('.barra button[data-v=resumen]').click();
+  await expect(page.locator('#rCat')).toBeVisible();
+  await page.evaluate(()=>{
+    window.__segmentosVistos=0;
+    new MutationObserver(rs=>{for(const r of rs)for(const n of r.addedNodes)if(n.nodeType===1&&n.matches('.ux-seg-indicador'))window.__segmentosVistos++;}).observe(document.body,{subtree:true,childList:true});
+  });
+  await page.locator('#rCat button[data-v=ult]').click();
+  await expect(page.locator('#rCat button[data-v=ult]')).toHaveAttribute('aria-pressed','true');
+  await expect.poll(()=>page.evaluate(()=>window.__segmentosVistos)).toBeGreaterThan(0);
+  await expect(page.locator('.ux-seg-indicador')).toHaveCount(0);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const vistos=await page.evaluate(()=>window.__segmentosVistos);
+  await page.locator('#rCat button[data-v=todo]').click();
+  await expect(page.locator('#rCat button[data-v=todo]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.ux-seg-indicador')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.__segmentosVistos)).toBe(vistos);
+  expect(await estado(page)).toBe(antes);
+  expect(errores).toEqual([]);
+});
+test('feedback de saldo presenta el importe real de inmediato y no duplica el guardado',async ({page})=>{
+  const errores=await iniciar(page);
+  await page.locator('#iApuntar').click();
+  await page.locator('#aImp').fill('12,50');
+  await page.locator('#aDesc').fill('Gasto de prueba');
+  await page.evaluate(()=>{
+    window.__saldoCambio=false;
+    new MutationObserver(rs=>{if(rs.some(r=>r.target instanceof Element&&r.target.matches('.hero .grande.ux-value-changed')))window.__saldoCambio=true;}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+  });
+  await page.locator('#bGuardar').click();
+  await expect(page.locator('.hero .grande')).toContainText('187,50');
+  await expect.poll(()=>page.evaluate(()=>window.__saldoCambio)).toBe(true);
+  expect(JSON.parse(await estado(page)).movimientos).toHaveLength(1);
+  await page.locator('#deshacer button').click();
+  await expect(page.locator('.hero .grande')).toContainText('200');
+  expect(JSON.parse(await estado(page)).movimientos).toHaveLength(0);
+  expect(errores).toEqual([]);
+});
