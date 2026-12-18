@@ -84,7 +84,7 @@ test('barra animada: conserva nodo, foco, estado activo y datos al cambiar de pe
   await page.locator('.barra button[data-v=calendario]').click();
   await page.locator('.barra button[data-v=resumen]').click();
   await expect(page.locator('.app h1')).toHaveText('Resumen');
-  expect(await page.evaluate(()=>document.querySelector('.barra').style.getPropertyValue('--tab-index').trim())).toBe('3');
+  expect(await page.evaluate(()=>document.querySelector('.barra').style.getPropertyValue('--tab-index').trim())).toBe('4');
   expect(await page.evaluate(()=>window.__testTab===document.querySelector('.barra'))).toBe(true);
   expect(await estado(page)).toBe(antes);
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -269,4 +269,32 @@ test('navegación repetida conserva datos, foco y calcula tras guardar',async ({
   await expect(page.locator('.inicio-recientes')).toContainText('Prueba de navegación');
   expect(JSON.parse(await estado(page)).movimientos).toHaveLength(1);
   expect(errores).toEqual([]);
+});
+
+test('Motion Mint: actualización conserva 16 euros, panel desde cualquier pestaña y anchuras móviles',async({page})=>{
+  const d=fixture();d.movimientos=[{id:'m16',tipo:'gasto',importe:184,fecha:d.creado,cuenta:'a',desc:'Ejemplo',cat:'Comida'}];d.arregloBorrados=true;d.arregloUsos=true;
+  await page.addInitScript(v=>{if(!localStorage.getItem('presu'))localStorage.setItem('presu',JSON.stringify(v));},d);
+  await page.goto('/');await expect(page.locator('.hero .grande')).toContainText('16');
+  const antes=await estado(page);
+  for(const width of [320,375,390,412]){
+    await page.setViewportSize({width,height:844});
+    for(const v of ['movimientos','calendario','resumen','inicio']){
+      await page.locator('.barra button[data-v="'+v+'"]').click();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+    }
+    await page.locator('.barra button[data-v="resumen"]').click();
+    await page.locator('#iApuntar').click();
+    await expect(page.locator('#fApuntar')).toBeVisible();
+    await page.locator('.mint-presets [data-importe="10"]').click();
+    await expect(page.locator('#aImp')).toHaveValue('10');
+    await page.locator('#aCerrar').click();await expect(page.locator('#fApuntar')).toBeHidden();
+    expect(await estado(page)).toBe(antes);
+  }
+  await page.reload();await expect(page.locator('.hero .grande')).toContainText('16');expect(await estado(page)).toBe(antes);
+});
+test('Motion Mint: cuestionario nuevo mantiene pasos y borrador',async({page})=>{
+  await page.goto('/');await expect(page.locator('.paso h1')).toContainText('Esto es Pre$u');
+  await expect(page.locator('.mint-brand')).toHaveText('Pre$u');
+  await page.locator('#bSeguir').click();await expect(page.locator('.paso')).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('presu'))).toBeNull();
 });
