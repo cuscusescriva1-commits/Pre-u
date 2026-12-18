@@ -267,6 +267,8 @@ input[type=date].texto{min-height:52px}
 .nav-per>button.apagado{opacity:.25}
 .nav-per svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .nav-per .centro{flex:1;text-align:center;min-width:0}
+#mHoy{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;border-radius:12px}
+#mHoy[aria-disabled=true]{cursor:default}
 .nav-per .centro b{display:block;font-size:17px;font-weight:700}
 .nav-per .centro span{display:block;color:var(--sub);font-size:13.5px;margin-top:1px}
 .nav-per .centro .queda{margin-top:4px;font-size:14.5px;font-weight:600;color:var(--txt)}
@@ -893,10 +895,15 @@ body{max-width:460px}
 @keyframes mint-vista{from{opacity:.82;transform:translateY(4px)}to{opacity:1;transform:none}}
 /* El formulario conserva todos sus controles y el borrador. No rehace la lógica financiera. */
 .app.mint-entrada-abierta{animation:none!important}
-.mint-scrim{position:fixed;inset:0;z-index:31;background:rgba(0,0,0,.40);animation:mint-scrim 180ms ease both;touch-action:none}
+.mint-scrim{position:fixed;inset:0;z-index:31;background:rgba(0,0,0,.40);touch-action:none;overscroll-behavior:contain;will-change:opacity}
+.mint-scrim[hidden]{display:block!important;visibility:hidden;pointer-events:none;opacity:0}
 @keyframes mint-scrim{from{opacity:0}to{opacity:1}}
-.app .apuntar{position:fixed;z-index:32;left:50%;bottom:var(--mint-teclado,0px);transform:translateX(-50%);width:100%;max-width:460px;max-height:91vh;max-height:var(--mint-alto,91dvh);overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:30px 30px 0 0;background:var(--card);padding:12px 22px calc(18px + env(safe-area-inset-bottom));margin:0;box-shadow:0 -8px 32px #00000012;scroll-padding-bottom:16px}
-.app .apuntar.mint-subir{animation:mint-hoja 290ms var(--ux-settle) both}
+/* La capa que se mueve no es el contenedor que hace scroll. Se prepara con el
+   formulario invisible, sin desmontar su layout ni cambiar el scroll de la página. */
+.app .apuntar{position:fixed;z-index:32;left:0;right:0;bottom:var(--mint-teclado,0px);width:100%;max-width:460px;transform:translate3d(0,0,0);will-change:transform;border:0;border-radius:30px 30px 0 0;background:var(--card);padding:0;margin:0 auto;overflow:visible;box-shadow:0 -8px 32px #00000012}
+.app .apuntar[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+.mint-scroll{max-height:94vh;max-height:var(--mint-alto,94dvh);overflow-y:auto;overscroll-behavior:contain;border-radius:inherit;padding:12px 22px calc(18px + env(safe-area-inset-bottom));scroll-padding-bottom:16px;contain:layout}
+#fApuntar[hidden] .mint-scroll{visibility:hidden}
 @keyframes mint-hoja{from{transform:translate(-50%,105%)}to{transform:translate(-50%,0)}}
 .mint-asa{width:76px;height:22px;margin:-6px auto 4px;display:grid;place-items:center;touch-action:none;cursor:grab}.mint-asa::after{content:'';width:44px;height:5px;border-radius:4px;background:var(--sep)}
 .apuntar .cab-tarjeta .tit-tarjeta{font-size:22px;letter-spacing:-.035em}
@@ -911,7 +918,7 @@ body{max-width:460px}
 .cat-e{color:var(--acento-tinta)}
 .apuntar .cat-n{font-size:12px}
 .apuntar .boton{min-height:54px}
-.mint-lock{overflow:hidden}
+.mint-lock{overscroll-behavior-y:contain}
 #aviso{background:var(--toast-bg);color:var(--toast-txt);z-index:62;max-width:calc(100% - 30px);white-space:normal;text-align:center}
 #deshacer{background:var(--toast-bg);color:var(--toast-txt);bottom:calc(95px + env(safe-area-inset-bottom))}
 #deshacer button,#deshacer .ux-confirm{color:var(--toast-accion)}
@@ -936,8 +943,6 @@ body{max-width:460px}
 .app:not(.quieta):not(.tab-entrada)>.cab{animation:mint-vista 110ms var(--ux-settle) both}
 .barra::before{transition-duration:170ms,120ms}
 .barra button svg{transition-duration:140ms,140ms}
-.app .apuntar.mint-subir{animation-duration:210ms}
-.mint-scrim{animation-duration:150ms}
 .hoja:not(.ver){transition-duration:170ms}
 @media(prefers-reduced-motion:reduce){.hoja.hoja-entrada,.velo.hoja-entrada,.app:not(.quieta):not(.tab-entrada)>.cab{animation:none!important}}
 /* Misma estética para todas las preguntas; contenido, pasos y condiciones intactos. */
@@ -955,8 +960,8 @@ body{max-width:460px}
 .paso .progreso{height:6px;background:var(--campo)}
 .paso .logo{filter:none}
 .bienvenida .mint-brand{font-size:38px;margin-bottom:24px}
-@media(max-width:374px){.app,.paso{padding-left:16px;padding-right:16px}.app .apuntar{padding-left:16px;padding-right:16px}.barra button{font-size:9.5px}.barra button[data-v="movimientos"] span{font-size:9.5px}.mint-apuntar .mint-mas{width:49px;height:49px}.inicio-metrica{padding:12px 10px}.inicio-metrica b{font-size:clamp(18px,6.1vw,23px)}}
-@media(max-height:520px) and (orientation:landscape){.app .apuntar{max-height:96dvh}.mint-dial{max-width:240px}}
+@media(max-width:374px){.app,.paso{padding-left:16px;padding-right:16px}.mint-scroll{padding-left:16px;padding-right:16px}.barra button{font-size:9.5px}.barra button[data-v="movimientos"] span{font-size:9.5px}.mint-apuntar .mint-mas{width:49px;height:49px}.inicio-metrica{padding:12px 10px}.inicio-metrica b{font-size:clamp(18px,6.1vw,23px)}}
+@media(max-height:520px) and (orientation:landscape){.mint-scroll{max-height:var(--mint-alto,94dvh)}.mint-dial{max-width:240px}}
 @media(prefers-reduced-motion:reduce){.app.tab-entrada>* ,.app.tab-entrada .donut,.app .apuntar,.mint-scrim,.mint-nuevo,.mint-apuntar .mint-mas,.mint-dial-fill,.mint-dial-dot,.paso .cuerpo{animation:none!important;transition:none!important}}
 
 </style>
@@ -2449,7 +2454,7 @@ function pintarApp(conAnimacion, entrePestanas = false) {
   });
   const saldoAnterior=zona?.dataset.vista===vista?uxSaldoAntes(zona):null;
   const abierta=!!(vista==='inicio'&&entradaAbierta), panelAnterior=zona?.querySelector('#fApuntar');
-  const scrollEntrada=panelAnterior&&!panelAnterior.hidden?panelAnterior.scrollTop:0;
+  const scrollEntrada=panelAnterior&&!panelAnterior.hidden?(panelAnterior.querySelector('.mint-scroll')?.scrollTop||0):0;
   // Mantener el mismo nodo de navegación: continuidad visual y foco del teclado.
   if(reutilizada){
     reutilizada.className='app tab-entrada';
@@ -2474,7 +2479,7 @@ function pintarApp(conAnimacion, entrePestanas = false) {
     if(clave!==null)estadoPantalla.set(actual,{cache:cacheVista,clave,nodos:actual.querySelectorAll('*').length});
   }
   sincronizarEntrada(abierta);
-  if(abierta&&$('fApuntar')){const panel=$('fApuntar');panel.scrollTop=scrollEntrada;if(!panel.contains(document.activeElement))panel.focus({preventScroll:true});}
+  if(abierta&&$('fApuntar')){const panel=$('fApuntar'),scroll=panel.querySelector('.mint-scroll');if(scroll&&scroll.scrollTop!==scrollEntrada)scroll.scrollTop=scrollEntrada;if(!panel.contains(document.activeElement))panel.focus({preventScroll:true});}
   uxSaldoDespues(raiz.querySelector(':scope > .app'),saldoAnterior);
 }
 function sincronizarBarra(nav){
@@ -2508,8 +2513,12 @@ function animarUX(elemento, valores, duracion = .22) {
 }
 function sincronizarEntrada(abierta){
   const panel=$('fApuntar'),boton=$('iApuntar'),velo=$('mintScrim'),zona=panel?.parentElement,nav=boton?.parentElement;
-  if(panel&&panel.hidden===abierta)panel.hidden=!abierta;
-  if(velo){if(velo.hidden===abierta)velo.hidden=!abierta;velo.onclick=()=>mostrarEntrada(false);}
+  if(panel){
+    if(panel.hidden===abierta)panel.hidden=!abierta;
+    if(panel.inert===abierta||panel.inert===undefined)panel.inert=!abierta;
+    if(abierta)panel.removeAttribute?.('aria-hidden');else panel.setAttribute?.('aria-hidden','true');
+  }
+  if(velo){if(velo.hidden===abierta)velo.hidden=!abierta;velo.onclick=()=>mostrarEntrada(false);velo.onwheel=e=>e.preventDefault();}
   if(boton){boton.setAttribute('aria-expanded',String(abierta)); if(panel)boton.setAttribute('aria-controls','fApuntar');else boton.removeAttribute('aria-controls');}
   if(zona){
     zona.classList.toggle('mint-entrada-abierta',abierta);
@@ -2524,35 +2533,61 @@ let mintFrame=0;
 function mintViewport(){
   const panel=$('fApuntar'),vp=window.visualViewport;
   if(!entradaAbierta||!panel||!vp)return;
-  const alto=Math.max(160,Math.floor(vp.height*.94)),abajo=Math.max(0,Math.round(window.innerHeight-vp.height-vp.offsetTop));
-  if(panel.style.getPropertyValue('--mint-alto')!==alto+'px')panel.style.setProperty('--mint-alto',alto+'px');
-  if(panel.style.getPropertyValue('--mint-teclado')!==abajo+'px')panel.style.setProperty('--mint-teclado',abajo+'px');
+  const reducido=window.innerHeight-vp.height>24||vp.scale>1.01;
+  const alto=reducido?Math.max(160,Math.floor(vp.height*.94))+'px':'';
+  const abajo=reducido?Math.max(0,Math.round(window.innerHeight-vp.height-vp.offsetTop))+'px':'';
+  for(const [prop,valor] of [['--mint-alto',alto],['--mint-teclado',abajo]]){
+    if(panel.style.getPropertyValue(prop)===valor)continue;
+    if(valor)panel.style.setProperty(prop,valor);else panel.style.removeProperty(prop);
+  }
 }
 if(window.visualViewport){
   const actualizarViewport=()=>{if(!entradaAbierta||mintFrame)return;mintFrame=requestAnimationFrame(()=>{mintFrame=0;mintViewport();});};
   window.visualViewport.addEventListener('resize',actualizarViewport,{passive:true});
   window.visualViewport.addEventListener('scroll',actualizarViewport,{passive:true});
 }
+// Animaciones nativas: únicamente transform de la carcasa y opacity del fondo.
+// No se vuelve a crear el formulario, ni se lee su geometría para abrirlo.
 function mostrarEntrada(abrir, enfocar=false, desdeArrastre=0){
   if(vista!=='inicio'){if(!abrir)return;irA('inicio');}
-  const panel=$('fApuntar'),boton=$('iApuntar');
-  if(!panel||!boton)return;
+  const panel=$('fApuntar'),boton=$('iApuntar'),velo=$('mintScrim');
+  if(!panel||!boton||(entradaAbierta===abrir&&(!abrir||!panel.hidden)))return;
   entradaAbierta=abrir;
+  const abierto='translate3d(0,0,0)',cerrado='translate3d(0,105%,0)';
+  // Solo al interrumpir una animación en curso necesitamos su posición actual.
+  const transformActual=(desdeArrastre>0?'translate3d(0,'+desdeArrastre+'px,0)':uxAnimaciones.has(panel)?getComputedStyle(panel).transform:abierto);
+  const opacidadActual=velo&&uxAnimaciones.has(velo)?getComputedStyle(velo).opacity:'1';
   if(!abrir){
     if(panel.contains?.(document.activeElement))document.activeElement.blur();
-    panel.classList?.remove('mint-subir');
-    const terminar=()=>{if($('fApuntar')!==panel||entradaAbierta)return;panel.inert=false;panel.style?.removeProperty('transform');sincronizarEntrada(false);boton.focus({preventScroll:true});};
-    const a=uxAnimar(panel,[{transform:'translate(-50%,'+desdeArrastre+'px)'},{transform:'translate(-50%,105%)'}],{duration:170,easing:'cubic-bezier(.4,0,1,1)'});
-    if(a){panel.inert=true;a.finished.then(terminar,terminar);}else terminar();
+    panel.inert=true;
+    const a=uxAnimar(panel,[{transform:transformActual},{transform:cerrado}],{duration:190,easing:'cubic-bezier(.35,0,.8,1)',fill:'forwards'});
+    const fondo=uxAnimar(velo,[{opacity:opacidadActual},{opacity:0}],{duration:190,easing:'ease-out',fill:'forwards'});
+    const terminar=()=>{
+      if($('fApuntar')!==panel||entradaAbierta)return;
+      sincronizarEntrada(false);
+      a?.cancel();fondo?.cancel();
+      panel.style?.removeProperty('transform');
+      panel.style?.removeProperty('--mint-alto');panel.style?.removeProperty('--mint-teclado');
+      boton.focus({preventScroll:true});
+    };
+    if(a)a.finished.then(terminar,terminar);else terminar();
     return;
   }
+  const reabriendo=!panel.hidden;
+  const scroll=panel.querySelector('.mint-scroll');
+  if(!reabriendo&&scroll&&scroll.scrollTop!==0)scroll.scrollTop=0;
   sincronizarEntrada(true);
-  panel.inert=false;
-  panel.classList?.add('mint-subir');
-  panel.scrollTop=0;
-  if(enfocar)$('aImp').focus({preventScroll:true});else panel.focus?.({preventScroll:true});
-  const cat=panel.querySelector('#aCats .cat-t.on'),cats=$('aCats');
-  if(cat&&cats)cats.scrollLeft=Math.max(0,cat.offsetLeft-cats.clientWidth/2+cat.offsetWidth/2);
+  // + Nuevo abre el teclado en el propio gesto, sin competir con la animación del panel.
+  if(enfocar){
+    uxAnimaciones.get(panel)?.cancel();if(velo)uxAnimaciones.get(velo)?.cancel();
+    $('aImp').focus({preventScroll:true});
+    return;
+  }
+  const a=uxAnimar(panel,[{transform:reabriendo?transformActual:cerrado},{transform:abierto}],{duration:230,easing:'cubic-bezier(.2,.8,.25,1)'});
+  uxAnimar(velo,[{opacity:reabriendo?opacidadActual:0},{opacity:1}],{duration:190,easing:'ease-out'});
+  // El foco del diálogo no compite con el primer frame; no se roba foco al campo si ya se tocó.
+  const foco=()=>{if($('fApuntar')===panel&&entradaAbierta&&!panel.contains?.(document.activeElement))panel.focus?.({preventScroll:true});};
+  if(a)a.finished.then(foco,()=>{});else foco();
 }
 document.addEventListener('keydown',e=>{
   const panel=$('fApuntar');if(!entradaAbierta||!panel||panel.hidden||$('hoja'))return;
@@ -2740,7 +2775,8 @@ function vistaInicio() {
       ${espera ? `<div class="hero-espera">Cuando llegue ${esc(espera.txt)}: <b>${eur(espera.queda)}</b> · pendiente de confirmar</div>` : ''}
     </div>
     <div class="mint-scrim" id="mintScrim" ${entradaAbierta ? '' : 'hidden'} aria-hidden="true"></div>
-    <div class="tarjeta apuntar" id="fApuntar" role="dialog" aria-modal="true" aria-labelledby="iTituloApuntar" tabindex="-1" ${entradaAbierta ? '' : 'hidden'}>
+    <div class="tarjeta apuntar" id="fApuntar" role="dialog" aria-modal="true" aria-labelledby="iTituloApuntar" tabindex="-1" ${entradaAbierta ? '' : 'hidden inert aria-hidden="true"'}>
+      <div class="mint-scroll">
       <div class="mint-asa" aria-hidden="true"></div>
       <div class="cab-tarjeta"><h2 class="tit-tarjeta" id="iTituloApuntar">Nuevo movimiento</h2><button class="enlace entrada-cerrar" type="button" id="aCerrar" aria-label="Cerrar formulario de movimiento">Cerrar</button></div>
       ${seg('aTipo', D.cuentas.length > 1 ? [['gasto', 'Gasto'], ['ingreso', 'Ingreso'], ['traspaso', 'Traspaso']] : [['gasto', 'Gasto'], ['ingreso', 'Ingreso extra']], F.tipo)}
@@ -2764,6 +2800,7 @@ function vistaInicio() {
       <button class="boton" id="bGuardar">${trasp ? 'Guardar traspaso' : gasto ? (F.hucha ? 'Pagar con la hucha' : 'Guardar gasto') : 'Guardar ingreso'}</button>
       <p class="prev-gasto" id="iPrevGasto" aria-live="polite"></p>
       ${gasto && !F.hucha ? '<button class="boton contorno" id="bDividir">👥 Dividir o apuntar deuda</button>' : ''}
+      </div>
     </div>
     <div class="inicio-metricas">
       <div class="tarjeta inicio-metrica"><span>Disponible por día</span><b>${eur(Math.max(0,c.queda) / diasRestantes)}</b><small>${diasRestantes} ${diasRestantes===1?'día restante':'días restantes'}</small></div>
@@ -2852,7 +2889,11 @@ function vistaInicio() {
       // ＋ verde al final: crear una categoría sin salir de Apuntar (lo escrito se queda y la nueva sale marcada)
       if ($('aCatMas')) $('aCatMas').onclick = () => hojaCategoria(null, n => { F.cat = n; pintarApp(); });
       const catOn = document.querySelector('#aCats .cat-t.on');
-      if (catOn && entradaAbierta) $('aCats').scrollLeft = Math.max(0, catOn.offsetLeft - $('aCats').clientWidth / 2 + catOn.offsetWidth / 2);
+      if(catOn){
+        const cats=$('aCats');
+        // Solo una vez por DOM montado, fuera del gesto de apertura.
+        requestAnimationFrame(()=>{if($('aCats')!==cats)return;const x=catOn.offsetLeft-cats.clientWidth/2+catOn.offsetWidth/2;cats.scrollLeft=Math.max(0,x);});
+      }
       document.querySelectorAll('#aCuentas .chip').forEach(b => b.onclick = () => {
         F.cuenta = b.dataset.v;
         document.querySelectorAll('#aCuentas .chip').forEach(x=>{const sel=x.dataset.v===F.cuenta;x.classList.toggle('on',sel);x.setAttribute('aria-pressed',String(sel));});
@@ -3976,7 +4017,7 @@ function vistaMovimientos() {
     html: `<div class="cab"><h1>Movimientos</h1><div class="mov-cab-acciones"><button id="mNuevo" class="mov-nuevo" aria-label="Apuntar nuevo movimiento">+ Nuevo</button>${botonAjustes}</div></div>
       <div class="tarjeta nav-per">
         <button id="mAnt" aria-label="Anterior" class="${ini <= primero ? 'apagado' : ''}">${FLECHA}</button>
-        <div class="centro"><b>${titulo}</b><span>${textoRango(ini, fin)}</span><div class="queda">${queda}</div></div>
+        <div class="centro" id="mHoy" role="button" tabindex="0" aria-disabled="${esActual}" title="Doble toque para volver ${mes?'al mes actual':'a la semana actual'}" aria-description="Doble toque para volver ${mes?'al mes actual':'a la semana actual'}. Con teclado, pulsa Intro."><b>${titulo}</b><span>${textoRango(ini, fin)}</span><div class="queda">${queda}</div></div>
         <button id="mSig" aria-label="Siguiente" class="${ini >= ultimo ? 'apagado' : ''}">${FLECHA_DER}</button>
       </div>
       ${fijos.length ? `<div class="sec-tit">Lo fijo ${esActual ? (mes ? 'de este mes' : 'de esta semana') : (mes ? 'del mes' : 'de la semana')}</div>
@@ -3999,6 +4040,22 @@ function vistaMovimientos() {
         movIni = anterior; pintarApp();
       };
       $('mSig').onclick = () => { if (ini >= ultimo) return aviso('Puedes mirar hasta un año adelante'); movIni = siguientePeriodo(ini, P); pintarApp(); };
+      const cabFecha=$('mHoy');
+      let ultimoToque=null;
+      const volverHoy=()=>{
+        // Recalcular la fecha local al activar: funciona también al cruzar medianoche o el día de cobro.
+        const hoy=inicioPeriodo(hoyIso(),D.periodo),prim=inicioPeriodo(D.creado,D.periodo);
+        const destino=hoy<prim?prim:hoy;
+        if(movIni!==destino){movIni=destino;pintarApp();}
+      };
+      cabFecha.onclick=e=>{
+        if(e.detail===0){volverHoy();return;} // activación de tecnología asistiva
+        const ahora=performance.now(),punto={t:ahora,x:e.clientX,y:e.clientY};
+        if(ultimoToque&&ahora-ultimoToque.t<=420&&Math.hypot(punto.x-ultimoToque.x,punto.y-ultimoToque.y)<=38){
+          ultimoToque=null;volverHoy();
+        }else ultimoToque=punto;
+      };
+      cabFecha.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ultimoToque=null;volverHoy();}};
       $('mNuevo').onclick = () => mostrarEntrada(true, true);
       const filasMov=[...document.querySelectorAll('#mMovs .mov')];
       let cacheBusqueda=new WeakMap(), diaBusqueda=hoyIso();
@@ -4069,11 +4126,12 @@ function montarArrastrePanel(asa,panel,velo,cerrar,umbral=140){
     if(e.button!==0||!e.isPrimary)return;
     const y=e.clientY,t=Date.now(),altura=Math.max(panel.offsetHeight,1);
     let dy=0,frame=0;
-    panel.classList.remove('mint-subir','hoja-entrada');
+    panel.classList.remove('hoja-entrada');
+    if(panel.id==='fApuntar')uxAnimaciones.get(panel)?.cancel();
     panel.style.transition='none';
     if(velo){velo.classList.remove('hoja-entrada');velo.style.transition='none';}
     try{asa.setPointerCapture(e.pointerId);}catch(_){}
-    const pintar=()=>{frame=0;panel.style.transform='translate(-50%,'+dy+'px)';if(velo)velo.style.opacity=String(Math.max(0,1-dy/altura));};
+    const pintar=()=>{frame=0;panel.style.transform=panel.id==='fApuntar'?'translate3d(0,'+dy+'px,0)':'translate(-50%,'+dy+'px)';if(velo)velo.style.opacity=String(Math.max(0,1-dy/altura));};
     asa.onpointermove=ev=>{
       if(ev.pointerId!==e.pointerId)return;
       dy=Math.max(0,ev.clientY-y);
