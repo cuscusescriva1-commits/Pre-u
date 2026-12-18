@@ -749,6 +749,33 @@ select:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
 #deshacer.ver .ux-confirm path{animation:ux-tick 250ms var(--ux-ease) both}
 @keyframes ux-tick{from{stroke-dashoffset:20}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.simular-acceso,#deshacer,#deshacer .ux-confirm path{animation:none!important;transition:none!important}}
+/* Navegación 2.3: indicador continuo, contraste y feedback táctil. */
+:root{--nav-seleccion:#ccefe0;--nav-contorno:#a5dbc6;--nav-tinta:#086346}
+@media(prefers-color-scheme:dark){:root:not([data-tema="claro"]){--nav-seleccion:#173e30;--nav-contorno:#2b654f;--nav-tinta:#81edbe}}
+:root[data-tema="oscuro"]{--nav-seleccion:#173e30;--nav-contorno:#2b654f;--nav-tinta:#81edbe}
+.barra{--nav-p:5px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));isolation:isolate;padding:var(--nav-p);overflow:hidden}
+.barra::before{content:"";position:absolute;left:var(--nav-p);top:var(--nav-p);bottom:var(--nav-p);width:calc((100% - 2*var(--nav-p))/4);border-radius:24px;
+  background:var(--nav-seleccion);box-shadow:inset 0 0 0 1px var(--nav-contorno);transform:translateX(calc(var(--tab-index,0)*100%));transition:transform 270ms cubic-bezier(.22,1,.36,1),opacity 140ms ease;pointer-events:none;z-index:-1}
+.barra[data-seleccion="no"]::before{opacity:0}
+.barra button{position:relative;min-width:0;min-height:58px;background:transparent;gap:4px;padding:8px 1px 5px;color:var(--sub);transition:color 160ms ease;box-shadow:none}
+.barra button.on{background:transparent;box-shadow:none;color:var(--nav-tinta);font-weight:750}
+.barra button svg{transition:transform 180ms cubic-bezier(.22,1,.36,1),stroke-width 180ms ease;transform:translateY(0);stroke-width:1.75}
+.barra button.on svg{transform:translateY(-2px);stroke-width:2.25}
+.barra button:active{transform:none}.barra button:active svg{transform:scale(.88)}
+.barra button:focus-visible{outline-offset:-3px}
+.barra button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.app.tab-entrada{animation:ux-tab-entrada 170ms ease-out}
+@keyframes ux-tab-entrada{from{opacity:.68}to{opacity:1}}
+@media(max-width:374px){.barra button{font-size:10.5px}}
+@media(max-width:340px){.barra button{font-size:9.5px}}
+@media(prefers-reduced-motion:reduce){.barra::before,.barra button svg,.barra button,.app.tab-entrada{transition:none!important;animation:none!important}.barra button.on svg,.barra button:active svg{transform:none}}
+/* Hallazgos concretos de la exploración local. */
+.entrada-cerrar{min-width:44px}
+.enlace-copia{min-height:44px}
+.ajuste-fila input{min-height:44px}
+.mov .txt[role="button"]{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.mov-resultados button{border:0;background:transparent;color:var(--acento);border-radius:10px;font-weight:650}
+.mov-resultados button:active{background:var(--campo)}
 </style>
 </head>
 <body>
@@ -972,7 +999,7 @@ const PANTALLAS = {
 
   nombre: () => ({
     html: `<div class="emoji">🙂</div><h1>¿Cómo te llamas?</h1><p class="ayuda">Para saludarte al abrir la app.</p>
-      <input id="iNombre" class="texto" type="text" maxlength="30" autocomplete="given-name" enterkeyhint="next" placeholder="Tu nombre" value="${esc(B.nombre)}">`,
+      <input id="iNombre" aria-label="Tu nombre" class="texto" type="text" maxlength="30" autocomplete="given-name" enterkeyhint="next" placeholder="Tu nombre" value="${esc(B.nombre)}">`,
     alMontar() { const i = $('iNombre'); i.oninput = () => { B.nombre = i.value; guardarBorrador(); actualizarBoton(); }; setTimeout(() => i.focus(), 250); }
   }),
 
@@ -1973,24 +2000,46 @@ function pintarInicio(recien) {
   setTimeout(vueltaDeRescate, 400);
 }
 
-function pintarApp(conAnimacion) {
+const PESTANAS = [['inicio','Inicio'],['movimientos','Movimientos'],['calendario','Calendario'],['resumen','Resumen']];
+function pintarApp(conAnimacion, entrePestanas = false) {
   const y = window.scrollY;
   const v = vista === 'inicio' ? vistaInicio() : vista === 'movimientos' ? vistaMovimientos() : vista === 'ajustes' ? vistaAjustes() : vista === 'calendario' ? vistaCalendario() : vista === 'games' ? vistaGames() : vistaResumen();
-  $('raiz').innerHTML = `<section class="app ${conAnimacion ? '' : 'quieta'}">${v.html}</section>${vista === 'ajustes' ? '' : barra()}`;
+  const raiz=$('raiz'), zona=raiz.querySelector(':scope > .app');
+  const contenido=`<section class="app ${conAnimacion ? (entrePestanas?'tab-entrada':'') : 'quieta'}">${v.html}</section>`;
+  // Mantener el mismo nodo de navegación: continuidad visual y foco del teclado.
+  if(zona) zona.outerHTML=contenido; else raiz.innerHTML=contenido;
+  let nav=raiz.querySelector(':scope > .barra');
+  if(vista==='ajustes'){if(nav)nav.remove();}
+  else {
+    if(!nav){raiz.insertAdjacentHTML('beforeend',barra());nav=raiz.querySelector(':scope > .barra');}
+    sincronizarBarra(nav);
+  }
   if (!conAnimacion) window.scrollTo(0, y);
   if ($('bAjustes')) $('bAjustes').onclick = () => irA('ajustes');
-  document.querySelectorAll('.barra button').forEach(b => b.onclick = () => irA(b.dataset.v));
   if (v.montar) v.montar();
+}
+function sincronizarBarra(nav){
+  const i=PESTANAS.findIndex(([v])=>v===vista);
+  nav.dataset.seleccion=i<0?'no':'si';
+  nav.style.setProperty('--tab-index',Math.max(0,i));
+  nav.querySelectorAll('button[data-v]').forEach(b=>{
+    const activa=b.dataset.v===vista;
+    b.classList.toggle('on',activa);
+    if(activa)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    b.onclick=()=>irA(b.dataset.v);
+  });
 }
 function irA(v) {
   if (v === vista) return window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  if (vista === 'games') pgPausar();   // 🎮 al salir de Games, Snake se para
+  if (vista === 'games') pgPausar();
   if (v === 'ajustes') vistaAntesAjustes = vista;
+  const entrePestanas=PESTANAS.some(([k])=>k===vista)&&PESTANAS.some(([k])=>k===v);
   vista = v; otraCantidad = false; subAj = '';
-  pintarApp(true); window.scrollTo(0, 0);
+  pintarApp(true,entrePestanas); window.scrollTo(0, 0);
 }
 function barra() {
-  return `<nav class="barra" aria-label="Navegación principal">${[['inicio', 'Inicio'], ['movimientos', 'Movimientos'], ['calendario', 'Calendario'], ['resumen', 'Resumen']].map(([v, t]) =>
+  const i=PESTANAS.findIndex(([k])=>k===vista);
+  return `<nav class="barra" aria-label="Navegación principal" data-seleccion="${i<0?'no':'si'}" style="--tab-index:${Math.max(0,i)}">${PESTANAS.map(([v, t]) =>
     `<button type="button" data-v="${v}" ${vista === v ? 'aria-current="page"' : ''} class="${vista === v ? 'on' : ''}">${ICONOS[v]}<span>${t}</span></button>`).join('')}</nav>`;
 }
 // Motion mini vendored locally; the app remains usable if animation is unavailable.
@@ -3582,14 +3631,14 @@ function hojaMovimiento(id) {
   abrirHoja(() => ({
     html: `<h2>${gasto ? 'Cambiar gasto' : 'Cambiar ingreso extra'}</h2>
       <div class="tarjeta" style="margin-top:12px">
-        <input id="eImp" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(E.importe)}">
-        <input id="eDesc" class="texto campo" type="text" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="Descripción" value="${esc(E.desc)}">
+        <input id="eImp" aria-label="Importe del movimiento en euros" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(E.importe)}">
+        <input id="eDesc" aria-label="Concepto del movimiento" class="texto campo" type="text" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="Descripción" value="${esc(E.desc)}">
         ${gasto ? `<div class="etq">Categoría</div><div class="chips" id="eCats">${D.categorias.map(k =>
           `<button class="chip ${E.cat === k ? 'on' : ''}" data-v="${esc(k)}">${emojiCat(k)} ${esc(k)}</button>`).join('')}</div>` : ''}
         ${D.cuentas.length > 1 ? `<div class="etq">${gasto ? '¿Con qué has pagado?' : '¿Dónde te ha llegado?'}</div><div class="chips" id="eCtas">${D.cuentas.map(k =>
           `<button class="chip ${E.cuenta === k.id ? 'on' : ''}" data-v="${k.id}">${k.emoji} ${esc(k.nombre)}</button>`).join('')}</div>` : ''}
         <div class="etq">Fecha</div>
-        <input id="eFecha" class="texto campo" type="date" min="${min}" max="${fechaMax()}" value="${E.fecha}">${notaFecha()}
+        <input id="eFecha" aria-label="Fecha del movimiento" class="texto campo" type="date" min="${min}" max="${fechaMax()}" value="${E.fecha}">${notaFecha()}
         ${m.destino && m.destino !== 'banco' ? `<div class="nota" style="margin-top:8px">${esc(textoDestino(m))}. No se suma entero a ${D.periodo === 'mes' ? 'tu mes' : 'tu semana'}.</div>` : ''}
         ${esRepartido(m) ? `<div class="nota" style="margin-top:8px">${esc(textoDestino(m))}. No se resta entero de ${D.periodo === 'mes' ? 'tu mes' : 'tu semana'}.</div>` : ''}
         ${gasto && huchaLibre !== null ? `<div class="fila"><span>🐷 Pagar con la hucha<small>Tienes ${eur(huchaLibre)} para esto</small></span>
@@ -5589,7 +5638,7 @@ function vistaAjustes() {
         ${grupo(['ingresos', 'fijos', 'ahorros', 'objetivos', 'cuentas', 'categorias'])}
         <div class="sec-tit">Tú</div>
         <div class="tarjeta aj-rapido">
-          <div class="ajuste-fila"><span>🙂 Tu nombre</span><input id="jNombre" type="text" maxlength="30" value="${esc(D.nombre)}" enterkeyhint="done"></div>
+          <div class="ajuste-fila"><span>🙂 Tu nombre</span><input id="jNombre" aria-label="Tu nombre" type="text" maxlength="30" value="${esc(D.nombre)}" enterkeyhint="done"></div>
           <div class="etq">🎨 Apariencia</div>
           ${seg('jTema', [['auto', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro']], temaActual())}
         </div>
@@ -5613,7 +5662,7 @@ function vistaAjustes() {
         ${CONTADOR ? '<p class="nota" style="margin:4px 6px 0;text-align:center">📊 Solo contamos cuántas veces se abre Pre$u, nunca lo que apuntas.</p>' : ''}`,
       montar() {
         $('bVolver').onclick = () => irA(vistaAntesAjustes);
-        document.querySelectorAll('.menu-aj .mov').forEach(el => el.onclick = () => irAjuste(el.dataset.s));
+        document.querySelectorAll('.menu-aj .mov').forEach(el => {el.onclick = () => irAjuste(el.dataset.s);activarFila(el);});
         montarAj();
         $('bBorrar').onclick = () => {
           if (!confirm('¿Seguro? Se borrará todo lo que tienes en Pre$u y volverás a empezar.' + (D.ultimaCopia ? '' : '\nNo has hecho ninguna copia: no se podrá recuperar.'))) return;
@@ -5627,7 +5676,7 @@ function vistaAjustes() {
 
   // ----- Cada apartado -----
   const cuerpo = {
-    perfil: `<div class="tarjeta"><div class="ajuste-fila"><span>🙂 Tu nombre</span><input id="jNombre" type="text" maxlength="30" value="${esc(D.nombre)}" enterkeyhint="done"></div></div>
+    perfil: `<div class="tarjeta"><div class="ajuste-fila"><span>🙂 Tu nombre</span><input id="jNombre" aria-label="Tu nombre" type="text" maxlength="30" value="${esc(D.nombre)}" enterkeyhint="done"></div></div>
       <div class="tarjeta">
         <div class="etq">¿Cómo quieres ver tu dinero?</div>
         ${seg('jPeriodo', [['semana', 'Por semanas'], ['mes', 'Por meses']], D.periodo)}
