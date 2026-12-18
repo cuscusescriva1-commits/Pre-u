@@ -922,6 +922,24 @@ body{max-width:460px}
 .app.tab-entrada .donut{animation:mint-donut 260ms var(--ux-settle) both}
 @keyframes mint-donut{from{opacity:.5;transform:scale(.96) rotate(-5deg)}to{opacity:1;transform:none}}
 .cat-lista li.on{background:var(--acento-suave)}
+/* Rendimiento: desplazamiento nativo y paneles que se componen con transform/opacity. */
+.hoja-lock{overflow:hidden}
+.hoja .asa{width:76px;height:24px;margin:-6px auto 4px;background:none;display:grid;place-items:center;touch-action:none}
+.hoja .asa::after{content:'';width:42px;height:5px;border-radius:4px;background:var(--apagado)}
+.hoja,.app .apuntar{overscroll-behavior-y:contain}
+.hoja.hoja-entrada{animation:mint-hoja 200ms var(--ux-settle) both}
+.velo.hoja-entrada{animation:mint-scrim 150ms ease both}
+.hoja:not(.ver),.velo:not(.ver){pointer-events:none}
+.app.tab-entrada:not(.mint-entrada-abierta)>.cab,.app.tab-entrada:not(.mint-entrada-abierta)>.mint-titulo{animation-duration:110ms}
+.app.tab-entrada .donut{animation-duration:150ms}
+.app:not(.quieta):not(.tab-entrada){animation:none}
+.app:not(.quieta):not(.tab-entrada)>.cab{animation:mint-vista 110ms var(--ux-settle) both}
+.barra::before{transition-duration:170ms,120ms}
+.barra button svg{transition-duration:140ms,140ms}
+.app .apuntar.mint-subir{animation-duration:210ms}
+.mint-scrim{animation-duration:150ms}
+.hoja:not(.ver){transition-duration:170ms}
+@media(prefers-reduced-motion:reduce){.hoja.hoja-entrada,.velo.hoja-entrada,.app:not(.quieta):not(.tab-entrada)>.cab{animation:none!important}}
 /* Misma estética para todas las preguntas; contenido, pasos y condiciones intactos. */
 .paso{padding:calc(18px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom))}
 .paso .cuerpo{padding-top:26px;animation-duration:200ms}
@@ -990,7 +1008,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 document.addEventListener('pointermove',e=>{
   if(uxPointer&&uxPointer.id===e.pointerId&&Math.hypot(e.clientX-uxPointer.x,e.clientY-uxPointer.y)>10)uxSoltar();
-},true);
+},{capture:true,passive:true});
 for(const nombre of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(nombre,e=>{
   if(uxPointer&&uxPointer.id===e.pointerId)uxSoltar();
 },true);
@@ -1823,8 +1841,21 @@ function terminar() {
 // =====================================================================
 
 // ---------- Fechas (siempre texto 'yyyy-MM-dd', hora local) ----------
-const aUTC = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
-const deUTC = t => new Date(t).toISOString().slice(0, 10);
+// Durante un render se repiten miles de conversiones de la misma fecha. Fuera del render
+// se mantienen las conversiones originales; la memoria temporal tiene un límite estricto.
+let fechasRender = null;
+const fechaUTCOriginal = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const textoUTCOriginal = t => new Date(t).toISOString().slice(0, 10);
+function memoFecha(mapa, clave, calcular) {
+  if (!mapa) return calcular(clave);
+  const valor = mapa.get(clave);
+  if (valor !== undefined) return valor;
+  const nuevo = calcular(clave);
+  if (mapa.size < 4096) mapa.set(clave, nuevo);
+  return nuevo;
+}
+const aUTC = s => memoFecha(fechasRender?.utc, s, fechaUTCOriginal);
+const deUTC = t => memoFecha(fechasRender?.texto, t, textoUTCOriginal);
 const masDias = (s, n) => deUTC(aUTC(s) + n * 864e5);
 const diaSemana = s => ((new Date(aUTC(s)).getUTCDay() + 6) % 7) + 1;      // 1 = lunes … 7 = domingo
 const lunesDe = s => masDias(s, 1 - diaSemana(s));
@@ -2263,15 +2294,19 @@ let movFiltro = { q: '', tipo: '', cuenta: '' };
 let otraCantidad = false;  // si está abierto el campo «Otra cantidad» del aviso de ingresos
 // Caché exclusiva del render: nunca se usa para guardar, simular o modificar datos.
 let cacheVista = null, cacheVistaActiva = false;
-function invalidarCacheVista() { cacheVista = null; }
+// Solo nodos separados del documento: nunca IDs duplicados ni pantallas ocultas activas.
+const pantallasRecientes = new Map(), estadoPantalla = new WeakMap();
+function invalidarCacheVista() { cacheVista = null; pantallasRecientes.clear(); }
 function conCacheVista(fn) {
   const snapshot = JSON.stringify(D), hoy = hoyIso();
   if (!cacheVista || cacheVista.d !== D || cacheVista.snapshot !== snapshot || cacheVista.hoy !== hoy) {
-    cacheVista = { d:D, snapshot, hoy, valores:new Map() };
+    pantallasRecientes.clear();
+    cacheVista = { d:D, snapshot, hoy, valores:new Map(), fechas:{utc:new Map(),texto:new Map()} };
   }
   fijarDiaMes(D);
   cacheVistaActiva = true;
-  try { return fn(); } finally { cacheVistaActiva = false; }
+  fechasRender = cacheVista.fechas;
+  try { return fn(); } finally { cacheVistaActiva = false; fechasRender = null; }
 }
 function memoVista(clave, fn) {
   if (!cacheVistaActiva || !cacheVista) return fn();
@@ -2369,17 +2404,60 @@ function pintarInicio(recien) {
 }
 
 const PESTANAS = [['inicio','Inicio'],['movimientos','Movimientos'],['calendario','Calendario'],['resumen','Resumen']];
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pantallasRecientes.clear();});
+window.addEventListener('pagehide',()=>pantallasRecientes.clear());
+// La clave incluye todo el estado visual que puede alterar una pestaña.
+function clavePantalla(k) {
+  switch(k){
+    case 'inicio': return JSON.stringify([F,otraCantidad]);
+    case 'movimientos': return JSON.stringify([movIni,movFiltro]);
+    case 'calendario': return JSON.stringify([calVer,calAntes,[...calAbiertas]]);
+    case 'resumen': return JSON.stringify([resCat,resSel]);
+    default: return null;
+  }
+}
+function guardarPantalla(zona){
+  if(!zona)return;
+  const k=zona.dataset.vista, anterior=estadoPantalla.get(zona);
+  if(!anterior||anterior.cache!==cacheVista||anterior.clave!==clavePantalla(k)||anterior.nodos>900)return;
+  if(k==='inicio'&&(!zona.querySelector('#fApuntar')?.hidden||zona.querySelector('details[open]')||zona.querySelector('#pImporte')))return;
+  if(k==='resumen'&&resSel!==null)return; // el detalle interactivo conserva su comportamiento anterior
+  if(zona.querySelector('.ux-seg-indicador,[data-ux-press]'))return;
+  pantallasRecientes.delete(k);
+  pantallasRecientes.set(k,zona);
+  if(pantallasRecientes.size>3)pantallasRecientes.delete(pantallasRecientes.keys().next().value);
+}
+function recuperarPantalla(k){
+  const nodo=pantallasRecientes.get(k);
+  pantallasRecientes.delete(k);
+  if(!nodo)return null;
+  const meta=estadoPantalla.get(nodo);
+  return meta?.cache===cacheVista&&meta.clave===clavePantalla(k)?nodo:null;
+}
 function pintarApp(conAnimacion, entrePestanas = false) {
   if(vista!=='inicio')entradaAbierta=false;
   const y = window.scrollY;
-  const v = conCacheVista(() => vista === 'inicio' ? vistaInicio() : vista === 'movimientos' ? vistaMovimientos() : vista === 'ajustes' ? vistaAjustes() : vista === 'calendario' ? vistaCalendario() : vista === 'games' ? vistaGames() : vistaResumen());
   const raiz=$('raiz'), zona=raiz.querySelector(':scope > .app');
+  let reutilizada=null;
+  const v = conCacheVista(() => {
+    if(entrePestanas){
+      reutilizada=recuperarPantalla(vista);
+      guardarPantalla(zona);
+      if(reutilizada)return null;
+    }else pantallasRecientes.delete(vista);
+    return vista === 'inicio' ? vistaInicio() : vista === 'movimientos' ? vistaMovimientos() : vista === 'ajustes' ? vistaAjustes() : vista === 'calendario' ? vistaCalendario() : vista === 'games' ? vistaGames() : vistaResumen();
+  });
   const saldoAnterior=zona?.dataset.vista===vista?uxSaldoAntes(zona):null;
   const abierta=!!(vista==='inicio'&&entradaAbierta), panelAnterior=zona?.querySelector('#fApuntar');
   const scrollEntrada=panelAnterior&&!panelAnterior.hidden?panelAnterior.scrollTop:0;
-  const contenido=`<section data-vista="${vista}" class="app ${conAnimacion ? (entrePestanas?'tab-entrada':'') : 'quieta'}${abierta?' mint-entrada-abierta':''}">${v.html}</section>`;
   // Mantener el mismo nodo de navegación: continuidad visual y foco del teclado.
-  if(zona) zona.outerHTML=contenido; else raiz.innerHTML=contenido;
+  if(reutilizada){
+    reutilizada.className='app tab-entrada';
+    if(zona)zona.replaceWith(reutilizada);else raiz.prepend(reutilizada);
+  }else{
+    const contenido=`<section data-vista="${vista}" class="app ${conAnimacion ? (entrePestanas?'tab-entrada':'') : 'quieta'}${abierta?' mint-entrada-abierta':''}">${v.html}</section>`;
+    if(zona)zona.outerHTML=contenido;else raiz.innerHTML=contenido;
+  }
   let nav=raiz.querySelector(':scope > .barra');
   if(vista==='ajustes'){if(nav)nav.remove();}
   else {
@@ -2389,7 +2467,12 @@ function pintarApp(conAnimacion, entrePestanas = false) {
   }
   if (!conAnimacion) window.scrollTo(0, y);
   if ($('bAjustes')) $('bAjustes').onclick = () => irA('ajustes');
-  if (v.montar) v.montar();
+  if (v?.montar) v.montar();
+  const actual=raiz.querySelector(':scope > .app');
+  if(!reutilizada){
+    const clave=clavePantalla(vista);
+    if(clave!==null)estadoPantalla.set(actual,{cache:cacheVista,clave,nodos:actual.querySelectorAll('*').length});
+  }
   sincronizarEntrada(abierta);
   if(abierta&&$('fApuntar')){const panel=$('fApuntar');panel.scrollTop=scrollEntrada;if(!panel.contains(document.activeElement))panel.focus({preventScroll:true});}
   uxSaldoDespues(raiz.querySelector(':scope > .app'),saldoAnterior);
@@ -2425,8 +2508,8 @@ function animarUX(elemento, valores, duracion = .22) {
 }
 function sincronizarEntrada(abierta){
   const panel=$('fApuntar'),boton=$('iApuntar'),velo=$('mintScrim'),zona=panel?.parentElement,nav=boton?.parentElement;
-  if(panel)panel.hidden=!abierta;
-  if(velo){velo.hidden=!abierta;velo.onclick=()=>mostrarEntrada(false);}
+  if(panel&&panel.hidden===abierta)panel.hidden=!abierta;
+  if(velo){if(velo.hidden===abierta)velo.hidden=!abierta;velo.onclick=()=>mostrarEntrada(false);}
   if(boton){boton.setAttribute('aria-expanded',String(abierta)); if(panel)boton.setAttribute('aria-controls','fApuntar');else boton.removeAttribute('aria-controls');}
   if(zona){
     zona.classList.toggle('mint-entrada-abierta',abierta);
@@ -2442,14 +2525,15 @@ function mintViewport(){
   const panel=$('fApuntar'),vp=window.visualViewport;
   if(!entradaAbierta||!panel||!vp)return;
   const alto=Math.max(160,Math.floor(vp.height*.94)),abajo=Math.max(0,Math.round(window.innerHeight-vp.height-vp.offsetTop));
-  panel.style.setProperty('--mint-alto',alto+'px');panel.style.setProperty('--mint-teclado',abajo+'px');
+  if(panel.style.getPropertyValue('--mint-alto')!==alto+'px')panel.style.setProperty('--mint-alto',alto+'px');
+  if(panel.style.getPropertyValue('--mint-teclado')!==abajo+'px')panel.style.setProperty('--mint-teclado',abajo+'px');
 }
 if(window.visualViewport){
   const actualizarViewport=()=>{if(!entradaAbierta||mintFrame)return;mintFrame=requestAnimationFrame(()=>{mintFrame=0;mintViewport();});};
   window.visualViewport.addEventListener('resize',actualizarViewport,{passive:true});
   window.visualViewport.addEventListener('scroll',actualizarViewport,{passive:true});
 }
-function mostrarEntrada(abrir, enfocar=false){
+function mostrarEntrada(abrir, enfocar=false, desdeArrastre=0){
   if(vista!=='inicio'){if(!abrir)return;irA('inicio');}
   const panel=$('fApuntar'),boton=$('iApuntar');
   if(!panel||!boton)return;
@@ -2458,7 +2542,7 @@ function mostrarEntrada(abrir, enfocar=false){
     if(panel.contains?.(document.activeElement))document.activeElement.blur();
     panel.classList?.remove('mint-subir');
     const terminar=()=>{if($('fApuntar')!==panel||entradaAbierta)return;panel.inert=false;panel.style?.removeProperty('transform');sincronizarEntrada(false);boton.focus({preventScroll:true});};
-    const a=uxAnimar(panel,[{transform:'translate(-50%,0)'},{transform:'translate(-50%,105%)'}],{duration:190,easing:'cubic-bezier(.4,0,1,1)'});
+    const a=uxAnimar(panel,[{transform:'translate(-50%,'+desdeArrastre+'px)'},{transform:'translate(-50%,105%)'}],{duration:170,easing:'cubic-bezier(.4,0,1,1)'});
     if(a){panel.inert=true;a.finished.then(terminar,terminar);}else terminar();
     return;
   }
@@ -2722,19 +2806,7 @@ function vistaInicio() {
       if ($('bApplePay')) $('bApplePay').onclick = traerApplePay;
       $('aCerrar').onclick = () => mostrarEntrada(false);
       const asa=$('fApuntar').querySelector('.mint-asa');
-      if(asa)asa.onpointerdown=e=>{
-        if(e.button!==0||!e.isPrimary)return;
-        const panel=$('fApuntar'),y=e.clientY,t=Date.now();let dy=0;
-        panel.classList.remove('mint-subir');
-        try{asa.setPointerCapture(e.pointerId);}catch(_){}
-        asa.onpointermove=ev=>{dy=Math.max(0,ev.clientY-y);panel.style.transform='translate(-50%,'+dy+'px)';};
-        const soltar=ev=>{
-          asa.onpointermove=asa.onpointerup=asa.onpointercancel=null;
-          panel.style.removeProperty('transform');
-          if(ev.type!=='pointercancel'&&(dy>110||dy>40&&dy/Math.max(1,Date.now()-t)>.55))mostrarEntrada(false);
-        };
-        asa.onpointerup=asa.onpointercancel=soltar;
-      };
+      montarArrastrePanel(asa,$('fApuntar'),null,dy=>mostrarEntrada(false,false,dy),110);
       $('iSimular').onclick = hojaSimularCompra;
       if ($('iRecientes')) $('iRecientes').onclick = () => { movIni = null; movFiltro = { q: '', tipo: '', cuenta: '' }; irA('movimientos'); };
       document.querySelectorAll('.inicio-recientes .mov').forEach(el => { el.onclick = () => hojaMovimiento(el.dataset.id); activarFila(el); });
@@ -2780,8 +2852,11 @@ function vistaInicio() {
       // ＋ verde al final: crear una categoría sin salir de Apuntar (lo escrito se queda y la nueva sale marcada)
       if ($('aCatMas')) $('aCatMas').onclick = () => hojaCategoria(null, n => { F.cat = n; pintarApp(); });
       const catOn = document.querySelector('#aCats .cat-t.on');
-      if (catOn) $('aCats').scrollLeft = Math.max(0, catOn.offsetLeft - $('aCats').clientWidth / 2 + catOn.offsetWidth / 2);
-      document.querySelectorAll('#aCuentas .chip').forEach(b => b.onclick = () => { F.cuenta = b.dataset.v; pintarApp(); });
+      if (catOn && entradaAbierta) $('aCats').scrollLeft = Math.max(0, catOn.offsetLeft - $('aCats').clientWidth / 2 + catOn.offsetWidth / 2);
+      document.querySelectorAll('#aCuentas .chip').forEach(b => b.onclick = () => {
+        F.cuenta = b.dataset.v;
+        document.querySelectorAll('#aCuentas .chip').forEach(x=>{const sel=x.dataset.v===F.cuenta;x.classList.toggle('on',sel);x.setAttribute('aria-pressed',String(sel));});
+      });
       // ↻ Repetir: vuelve a apuntar el último gasto igual (hoy), con «Deshacer» por si te equivocas
       if ($('aRepetir')) $('aRepetir').onclick = () => {
         F = Object.assign(formVacio('gasto'), { importe: fmtImporte(ultimo.importe), desc: ultimo.desc, cat: ultimo.cat || 'Otros', cuenta: cuentaApp(ultimo.cuenta) });
@@ -3978,50 +4053,49 @@ function abrirHoja(construir) {
   hoja.setAttribute('role','dialog'); hoja.setAttribute('aria-modal','true'); hoja.setAttribute('aria-label','Opciones'); hoja.tabIndex = -1;
   document.body.append(velo, hoja);
   hojaActual = construir; pintarHoja();
-  void hoja.offsetHeight;   // para que se vea la animación
-  velo.classList.add('ver'); hoja.classList.add('ver');
+  // Keyframes arrancan con el primer frame: no forzar layout solo para iniciar la transición.
+  velo.classList.add('ver','hoja-entrada'); hoja.classList.add('ver','hoja-entrada');
+  document.body.classList.add('hoja-lock');
+  hoja.addEventListener('animationend',()=>hoja.classList.remove('hoja-entrada'),{once:true});
+  velo.addEventListener('animationend',()=>velo.classList.remove('hoja-entrada'),{once:true});
   velo.onclick = cerrarHoja;
-  arrastrarHoja(hoja, velo);
   if (!hoja.contains(document.activeElement)) hoja.focus({preventScroll:true});
 }
-// Arrastrar la hoja hacia abajo para cerrarla (como en iOS). Solo si está arriba del todo (si no, hace scroll).
-function arrastrarHoja(hoja, velo) {
-  let x0 = 0, y0 = 0, t0 = 0, dy = 0, altura = 1, estado = 'no';   // estado: '' (aún no se sabe) · 'arrastra' · 'no'
-  const empezar = (x, y) => { x0 = x; y0 = y; t0 = Date.now(); dy = 0; altura = Math.max(hoja.offsetHeight,1); estado = hoja.scrollTop <= 0 ? '' : 'no'; };
-  const mover = (x, y, e) => {
-    if (estado === 'no') return;
-    const d = y - y0;
-    if (estado === '') {
-      if (Math.abs(d) < 6 && Math.abs(x - x0) < 6) return;
-      if (d <= 0 || Math.abs(x - x0) > Math.abs(d)) { estado = 'no'; return; }   // hacia arriba o de lado: normal
-      estado = 'arrastra'; hoja.style.transition = 'none'; velo.style.transition = 'none';
-      if (document.activeElement && hoja.contains(document.activeElement)) document.activeElement.blur();
-    }
-    if (e.cancelable) e.preventDefault();
-    dy = Math.max(0, d);
-    hoja.style.transform = 'translate(-50%,' + dy + 'px)';
-    velo.style.opacity = String(Math.max(0, 1 - dy / altura));
+// Gestos de arrastre solo desde el asa, para que el scroll del contenido sea nativo.
+// El navegador recibe como máximo una escritura de transform/opacity por fotograma.
+function montarArrastrePanel(asa,panel,velo,cerrar,umbral=140){
+  if(!asa)return;
+  asa.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    const y=e.clientY,t=Date.now(),altura=Math.max(panel.offsetHeight,1);
+    let dy=0,frame=0;
+    panel.classList.remove('mint-subir','hoja-entrada');
+    panel.style.transition='none';
+    if(velo){velo.classList.remove('hoja-entrada');velo.style.transition='none';}
+    try{asa.setPointerCapture(e.pointerId);}catch(_){}
+    const pintar=()=>{frame=0;panel.style.transform='translate(-50%,'+dy+'px)';if(velo)velo.style.opacity=String(Math.max(0,1-dy/altura));};
+    asa.onpointermove=ev=>{
+      if(ev.pointerId!==e.pointerId)return;
+      dy=Math.max(0,ev.clientY-y);
+      if(!frame)frame=requestAnimationFrame(pintar);
+    };
+    const soltar=ev=>{
+      if(ev.pointerId!==e.pointerId)return;
+      asa.onpointermove=asa.onpointerup=asa.onpointercancel=asa.onlostpointercapture=null;
+      if(frame)cancelAnimationFrame(frame);
+      panel.style.removeProperty('transition');
+      if(velo){velo.style.removeProperty('transition');velo.style.removeProperty('opacity');}
+      const cerrarYa=ev.type==='pointerup'&&(dy>Math.min(umbral,altura*.3)||(dy>40&&dy/Math.max(1,Date.now()-t)>.55));
+      if(cerrarYa){
+        // El panel general continúa desde su posición actual con la transición de salida.
+        cerrar(dy);
+      }
+      panel.style.removeProperty('transform');
+    };
+    asa.onpointerup=asa.onpointercancel=asa.onlostpointercapture=soltar;
   };
-  const soltar = () => {
-    if (estado !== 'arrastra') { estado = 'no'; return; }
-    estado = 'no';
-    const rapido = dy / Math.max(Date.now() - t0, 1) > 0.5;
-    hoja.style.transition = ''; velo.style.transition = ''; hoja.style.transform = ''; velo.style.opacity = '';
-    if (dy > Math.min(140, altura * 0.3) || (dy > 40 && rapido)) cerrarHoja();   // si no, vuelve a su sitio
-  };
-  hoja.addEventListener('touchstart', e => { if (e.touches.length!==1 || e.target.closest('button,input,textarea,select,a,label')) { estado='no'; return; } empezar(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-  hoja.addEventListener('touchmove', e => mover(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
-  hoja.addEventListener('touchend', soltar);
-  hoja.addEventListener('touchcancel', () => { estado='no'; hoja.style.transition=''; velo.style.transition=''; hoja.style.transform=''; velo.style.opacity=''; });
-  // Con ratón (para probar en el ordenador): arrastrando desde una zona sin botones
-  hoja.addEventListener('mousedown', e => {
-    if (e.button || e.target.closest('button, input, textarea, select, a, label')) return;
-    empezar(e.clientX, e.clientY);
-    const mm = ev => mover(ev.clientX, ev.clientY, ev);
-    const mu = () => { document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); soltar(); };
-    document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu);
-  });
 }
+function arrastrarHoja(hoja,velo){montarArrastrePanel(hoja.querySelector('.asa'),hoja,velo,cerrarHoja);}
 function pintarHoja() {
   const h = hojaActual(), el = $('hoja');
   const tituloAnterior=el.querySelector('h2')?.textContent;
@@ -4029,6 +4103,7 @@ function pintarHoja() {
   const titulo = el.querySelector('h2'); if (titulo) { titulo.id = titulo.id || 'tituloHoja'; el.setAttribute('aria-labelledby',titulo.id); } else el.removeAttribute('aria-labelledby');
   if(tituloAnterior&&titulo&&tituloAnterior!==titulo.textContent)uxMarca(titulo,'ux-sheet-step');
   if ($('hCancelar')) $('hCancelar').onclick = cerrarHoja;
+  arrastrarHoja(el,document.querySelector('.velo.ver')||document.querySelector('.velo'));
   if (h.montar) h.montar();
   // Some sheets have their own cancel action; add a visible alternative only if absent.
   if (!$('hCancelar') && !el.querySelector('.hoja-cerrar')) {
@@ -4040,7 +4115,9 @@ function cerrarHoja() {
   const v = document.querySelector('.velo'), h = $('hoja');
   if (!h) return;
   if (document.activeElement) document.activeElement.blur();
-  h.id = ''; h.inert = true; h.removeAttribute('aria-modal'); v.classList.remove('ver'); h.classList.remove('ver');
+  h.id = ''; h.inert = true; h.removeAttribute('aria-modal');
+  v.classList.remove('ver','hoja-entrada'); h.classList.remove('ver','hoja-entrada');
+  document.body.classList.remove('hoja-lock');
   $('raiz').inert = false;
   const volver = focoAntesHoja; focoAntesHoja = null;
   if (volver && volver.isConnected && volver.getClientRects().length) volver.focus({preventScroll:true});
@@ -4677,7 +4754,7 @@ document.addEventListener('visibilitychange', () => {
   if (tFuera && Date.now() - tFuera > 5 * 60e3 && (resCat.modo !== 'periodo' || resCat.off)) { resCat = { modo: 'periodo', off: 0 }; resSel = null; if (D && vista === 'resumen' && !document.querySelector('.hoja.ver')) pintarApp(); }
 });
 // Cambiar el periodo del gráfico sin que la pantalla salte arriba
-function repintarCat() { const y = window.scrollY; pintarApp(); window.scrollTo(0, y); }
+function repintarCat() { pintarApp(); }
 
 // La semana (o mes) anterior, si ya usabas Pre$u entonces
 function periodoPasado() {
