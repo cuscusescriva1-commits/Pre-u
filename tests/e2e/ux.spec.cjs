@@ -150,3 +150,63 @@ test('feedback de saldo presenta el importe real de inmediato y no duplica el gu
   expect(JSON.parse(await estado(page)).movimientos).toHaveLength(0);
   expect(errores).toEqual([]);
 });
+test('arranque sin conexión desde shell único, gasto guardado offline y reapertura',async ({page,context,browserName})=>{
+  test.skip(browserName==='webkit','Verificar además la PWA instalada y el SW en iPhone físico.');
+  const errores=await iniciar(page);
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+  const keys=await page.evaluate(async()=>{
+    const k=(await caches.keys()).find(x=>x.includes('performance-v6'));
+    return k?(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname):[];
+  });
+  expect(keys.filter(p=>p.endsWith('/index.html'))).toHaveLength(1);
+  expect(keys).not.toContain('/');
+  await context.setOffline(true);
+  await page.goto('/?prueba=offline');
+  await expect(page.locator('.hero .grande')).toContainText('200');
+  await page.locator('#iApuntar').click();
+  await page.locator('#aImp').fill('12,50');
+  await page.locator('#aDesc').fill('Movimiento offline');
+  await page.locator('#bGuardar').click();
+  await expect(page.locator('.hero .grande')).toContainText('187,50');
+  await page.reload();
+  await expect(page.locator('.hero .grande')).toContainText('187,50');
+  expect(JSON.parse(await estado(page)).movimientos).toHaveLength(1);
+  expect(errores).toEqual([]);
+});
+test('calendario con historial largo carga anteriores bajo demanda, sin modificar datos',async ({page})=>{
+  const d=fixture(), hoy=new Date();
+  const fecha=i=>{const x=new Date(hoy);x.setDate(x.getDate()-i);return x.toLocaleDateString('sv-SE');};
+  d.creado=fecha(365*2);
+  d.movimientos=Array.from({length:1800},(_,i)=>({id:'m'+i,tipo:'gasto',importe:1,fecha:fecha(i%720+1),desc:'Ejemplo '+i,cat:'Comida',cuenta:'a',ts:i}));
+  const errores=[];page.on('pageerror',e=>errores.push(e.message));
+  await page.addInitScript(v=>{localStorage.setItem('presu',JSON.stringify(v));},d);
+  await page.goto('/');
+  const antes=await estado(page);
+  await page.locator('.barra button[data-v=calendario]').click();
+  await expect(page.locator('.lv.pasado')).toHaveCount(0);
+  await page.locator('#calAntes').click();
+  await expect(page.locator('.lv.pasado')).toHaveCount(8);
+  const ultimo=page.locator('.lv.pasado').last();
+  await ultimo.locator('.lv-ver').click();
+  await expect(ultimo.locator('.lv-lista')).toBeVisible();
+  expect(await estado(page)).toBe(antes);
+  expect(errores).toEqual([]);
+});
+test('persistencia local solo bajo petición y sin cambiar los datos financieros',async ({page})=>{
+  await page.addInitScript(()=>{
+    window.__persistCalls=0;
+    Object.defineProperty(navigator,'storage',{configurable:true,value:{persisted:async()=>false,persist:async()=>{window.__persistCalls++;return true;}}});
+  });
+  const errores=await iniciar(page),antes=await estado(page);
+  await page.locator('#bAjustes').click();
+  const boton=page.locator('#jPersistencia');
+  await expect(boton).toBeVisible();
+  expect(await page.evaluate(()=>window.__persistCalls)).toBe(0);
+  await boton.click();
+  await expect(boton).toBeDisabled();
+  await expect(page.locator('#jPersistenciaEstado')).toContainText('ha concedido la persistencia');
+  expect(await page.evaluate(()=>window.__persistCalls)).toBe(1);
+  expect(await estado(page)).toBe(antes);
+  expect(errores).toEqual([]);
+});
