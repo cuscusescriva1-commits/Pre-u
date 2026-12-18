@@ -3,14 +3,15 @@
   "private": true,
   "version": "2.3.0",
   "scripts": {
-    "test": "node tests/redesign-smoke.cjs && node tests/sw-performance.cjs && node tests/finance-regression.cjs",
+    "test": "node tests/redesign-smoke.cjs && node tests/sw-performance.cjs && node tests/finance-regression.cjs && node tests/navigation-regression.cjs",
     "test:e2e": "playwright test",
     "motion:vendor": "node scripts/vendor-motion.mjs",
     "design:raven": "node scripts/raven-review.mjs",
     "audit:ux": "node scripts/audit-ux.cjs --html",
     "audit:raven": "node scripts/raven-audit-screens.mjs",
     "benchmark:perf": "node scripts/benchmark-performance.cjs",
-    "audit:perf": "node scripts/audit-performance.cjs"
+    "audit:perf": "node scripts/audit-performance.cjs",
+    "benchmark:navigation": "node scripts/benchmark-navigation-js.cjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
