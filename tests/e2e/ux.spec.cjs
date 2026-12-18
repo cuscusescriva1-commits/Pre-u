@@ -71,3 +71,25 @@ test('PWA sin conexión conserva simulador y datos',async ({page,context,browser
   await expect(page.locator('#simSaldo')).toContainText('175');
   expect(errores).toEqual([]);
 });
+test('barra animada: conserva nodo, foco, estado activo y datos al cambiar de pestaña',async ({page})=>{
+  const errores=await iniciar(page),antes=await estado(page);
+  await page.evaluate(()=>{window.__testTab=document.querySelector('.barra');});
+  const tab=page.locator('.barra button[data-v=movimientos]');
+  await tab.focus();await page.keyboard.press('Enter');
+  await expect(page.locator('.app h1')).toHaveText('Movimientos');
+  await expect(tab).toHaveAttribute('aria-current','page');
+  expect(await page.evaluate(()=>window.__testTab===document.querySelector('.barra'))).toBe(true);
+  await expect(tab).toBeFocused();
+  await expect(page.locator('.barra [aria-current=page]')).toHaveCount(1);
+  await page.locator('.barra button[data-v=calendario]').click();
+  await page.locator('.barra button[data-v=resumen]').click();
+  await expect(page.locator('.app h1')).toHaveText('Resumen');
+  expect(await page.evaluate(()=>document.querySelector('.barra').style.getPropertyValue('--tab-index').trim())).toBe('3');
+  expect(await page.evaluate(()=>window.__testTab===document.querySelector('.barra'))).toBe(true);
+  expect(await estado(page)).toBe(antes);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('.barra button[data-v=inicio]').click();
+  expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.barra'),'::before').transitionDuration)).toBe('0s');
+  await expect(page.locator('.barra [aria-current=page]')).toHaveCount(1);
+  expect(errores).toEqual([]);
+});
