@@ -35,3 +35,11 @@ Las cuatro cajas pequeñas restantes corresponden a dos interruptores en los dos
 4. Sistema visual: contrastar tamaños de texto, paleta y espaciado; aplicar tokens coherentes y revisar estados vacíos.
 5. Onboarding y ajustes: evaluar el flujo entero, progresión y elementos secundarios, verificar accesibilidad y Safari/iPhone real.
 No se publican estos cambios adicionales sin revisar el diseño y los casos financieros afectados.
+
+## Segunda iteración de movimiento (misma candidata 2.3)
+- Respuesta inmediata a presión con una pequeña contracción en botones; filas y enlaces responden con un resaltado. La navegación mantiene su animación propia. El gesto de desplazamiento cancela únicamente la respuesta visual, no intercepta la interacción.
+- Los selectores segmentados conservan continuidad visual incluso si el contenido original recrea sus nodos: el indicador se desplaza a la nueva selección y desaparece al terminar.
+- Categorías, chips, opciones e interruptores tienen feedback de selección; los formularios resaltan el foco y el desglose se revela al abrirlo.
+- El saldo real se muestra sin demora: se anima solo su cambio visual y el progreso, sin números ficticios. El resumen reacciona al elegir una categoría; los avisos y los cambios de título dentro de una hoja reciben feedback breve.
+- Se respeta `prefers-reduced-motion`; no se añaden animaciones en bucle, vibraciones, dependencias, solicitudes de red ni modificaciones al cálculo, almacenamiento o flujo de confirmación.
+- Nuevas pruebas de navegador para presión/cancelación, selección segmentada tras recreación del DOM, movimiento reducido y guardado/deshacer con saldo correcto. Se deben validar en CI y después en Safari/iPhone real.
