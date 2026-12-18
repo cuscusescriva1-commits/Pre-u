@@ -101,3 +101,21 @@ test('Turbo benchmark: navegación repetida con y sin reutilización, medición 
   expect(out.maxNodos).toBeLessThanOrEqual(3);
   expect(await datos(page)).toBe(antes);
 });
+test('Turbo Android: pantalla estrecha, 6000 movimientos, navegación y almacenamiento',async({browser,browserName})=>{
+  test.skip(browserName!=='chromium','Perfil Android/Chrome en Chromium.');
+  const {devices}=require('@playwright/test');
+  const contexto=await browser.newContext({...devices['Pixel 5'],viewport:{width:360,height:800},baseURL:'http://127.0.0.1:8765'});
+  try{
+    const p=await contexto.newPage(),d=fixture(6000),fecha=new Date();
+    fecha.setDate(fecha.getDate()-1825);d.creado=fecha.toLocaleDateString('sv-SE');d.inicial=6016;
+    d.movimientos.forEach((m,i)=>{const f=new Date();f.setDate(f.getDate()-(i%1826));m.fecha=f.toLocaleDateString('sv-SE');m.importe=1;});
+    const errores=await iniciar(p,d),antes=await datos(p);
+    for(const v of ['movimientos','calendario','resumen','inicio','movimientos','inicio']){
+      await tab(p,v);await expect(p.locator('.app')).toHaveAttribute('data-vista',v);
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    }
+    await p.locator('#iApuntar').click();await p.locator('#aImp').fill('5,50');
+    await p.locator('#aCerrar').click();await expect(p.locator('#fApuntar')).toBeHidden();
+    expect(await datos(p)).toBe(antes);expect(errores).toEqual([]);
+  }finally{await contexto.close();}
+});
