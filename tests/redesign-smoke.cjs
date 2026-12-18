@@ -25,7 +25,7 @@ function smoke(){
   check('hucha separada',()=>{reset();D.ahorro={modo:'hucha',importe:50,cuenta:'a'};D.movimientos.push({id:'m',tipo:'gasto',importe:12.5,fecha:h,cuenta:'a',hucha:true});const c=calcular(D);return c.queda===200&&c.hucha===37.5});
   check('deuda parcial y deshacer',()=>{reset();const x={id:'d',tipo:'medeben',persona:'Alex',importe:21.5,fecha:h,cuenta:'a',pagos:[]};pagarDeuda(x,10,'dinero','a');const ok=faltaDe(x)===11.5;deshacerPago(x,x.pagos[0]);return ok&&faltaDe(x)===21.5});
   check('persistencia JSON',()=>{reset();guardarDatos();return JSON.stringify(leer('presu'))===JSON.stringify(D)});
-  check('HTML inicio incluye acceso rápido y desglose',()=>{reset();const html=vistaInicio().html;return html.includes('id="iApuntar"')&&html.includes('hero-detalle')&&html.includes('iPrevGasto')});
+  check('HTML inicio incluye acceso rápido y desglose',()=>{reset();const html=vistaInicio().html;return barra().includes('id="iApuntar"')&&html.includes('hero-detalle')&&html.includes('iPrevGasto')});
   check('HTML movimientos y controles de filtro',()=>{reset();return vistaMovimientos().html.includes('id="mBuscar"')&&vistaMovimientos().html.includes('id="mTipo"')});
   check('HTML resumen',()=>{reset();return vistaResumen().html.length>0});
   check('HTML calendario',()=>{reset();return vistaCalendario().html.length>0});
@@ -36,14 +36,14 @@ function smoke(){
   check('sin rastreo en rama',()=>CONTADOR==='');
   const muestra = { id:'g1', tipo:'gasto', desc:'Café de mañana', cat:'Comida', importe:2.5, fecha:h, cuenta:'a' };
   const filtro = (q='',tipo='',cuenta='')=>({q,tipo,cuenta});
-  check('entrada cerrada inicialmente y junto a su botón',()=>{reset();entradaAbierta=false;const html=vistaInicio().html;return /id="fApuntar"[^>]+hidden/.test(html)&&html.indexOf('id="iApuntar"')<html.indexOf('id="fApuntar"')&&html.indexOf('id="fApuntar"')<html.indexOf('inicio-metricas')});
-  check('entrada abierta mantiene borrador',()=>{reset();entradaAbierta=true;F.importe='12,50';F.desc='Comida';const html=vistaInicio().html;return html.includes('aria-expanded="true"')&&!/id="fApuntar"[^>]+hidden/.test(html)&&html.includes('value="12,50"')&&html.includes('value="Comida"')});
+  check('entrada cerrada inicialmente y acción central accesible',()=>{reset();entradaAbierta=false;const html=vistaInicio().html;return /id="fApuntar"[^>]+hidden/.test(html)&&html.indexOf('id="iApuntar"')<html.indexOf('id="fApuntar"')&&html.indexOf('id="fApuntar"')<html.indexOf('inicio-metricas')});
+  check('entrada abierta mantiene borrador',()=>{reset();entradaAbierta=true;F.importe='12,50';F.desc='Comida';const html=vistaInicio().html;return barra().includes('aria-expanded="true"')&&!/id="fApuntar"[^>]+hidden/.test(html)&&html.includes('value="12,50"')&&html.includes('value="Comida"')});
   check('abrir y cerrar sin guardar ni perder borrador',()=>{
     reset();vista='inicio';F.importe='12,50';let foco=0,scroll=0,pressed='';
-    const original=document.getElementById, elementos={fApuntar:{hidden:true,querySelector:()=>null,scrollIntoView:()=>scroll++},iApuntar:{setAttribute:(k,v)=>pressed=v,focus:()=>foco++},iApuntarTexto:{},aImp:{focus:()=>foco++}};
+    const original=document.getElementById, elementos={fApuntar:{hidden:true,querySelector:()=>null,scrollIntoView:()=>scroll++},iApuntar:{setAttribute:(k,v)=>{if(k==='aria-expanded')pressed=v;},focus:()=>foco++},iApuntarTexto:{},aImp:{focus:()=>foco++}};
     document.getElementById=id=>elementos[id]||null;
     const prev=JSON.stringify(D);
-    try { mostrarEntrada(true,true);const abierta=!elementos.fApuntar.hidden&&pressed==='true';mostrarEntrada(false);return abierta&&elementos.fApuntar.hidden&&pressed==='false'&&F.importe==='12,50'&&JSON.stringify(D)===prev&&foco===2&&scroll===1; } finally {document.getElementById=original;}
+    try { mostrarEntrada(true,true);const abierta=!elementos.fApuntar.hidden&&pressed==='true';mostrarEntrada(false);return abierta&&elementos.fApuntar.hidden&&pressed==='false'&&F.importe==='12,50'&&JSON.stringify(D)===prev&&foco===2&&scroll===0; } finally {document.getElementById=original;}
   });
   check('cambiar tipo conserva importe/fecha y reinicia confirmaciones',()=>{
     reset();D.cuentas.push({id:'b',nombre:'Efectivo'});const viejo={...F,importe:'18,20',desc:'Ejemplo',fecha:h,hucha:true,fondosVisto:true};

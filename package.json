@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.3.0",
   "scripts": {
-    "test": "node tests/redesign-smoke.cjs && node tests/sw-performance.cjs && node tests/finance-regression.cjs && node tests/navigation-regression.cjs",
+    "test": "node tests/redesign-smoke.cjs && node tests/sw-performance.cjs && node tests/finance-regression.cjs && node tests/navigation-regression.cjs && node tests/motion-mint-regression.cjs",
     "test:e2e": "playwright test",
     "motion:vendor": "node scripts/vendor-motion.mjs",
     "design:raven": "node scripts/raven-review.mjs",
