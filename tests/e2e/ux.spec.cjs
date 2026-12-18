@@ -156,8 +156,10 @@ test('arranque sin conexión desde shell único, gasto guardado offline y reaper
   await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
   await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
   const keys=await page.evaluate(async()=>{
-    const k=(await caches.keys()).find(x=>x.includes('performance-v6'));
-    return k?(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname):[];
+    const reg=await navigator.serviceWorker.ready;
+    const names=(await caches.keys()).filter(x=>x.startsWith('presu:'+reg.scope+':'));
+    if(names.length!==1)throw Error('Debe haber una sola caché de esta PWA: '+names.length);
+    return (await (await caches.open(names[0])).keys()).map(r=>new URL(r.url).pathname);
   });
   expect(keys.filter(p=>p.endsWith('/index.html'))).toHaveLength(1);
   expect(keys).not.toContain('/');
