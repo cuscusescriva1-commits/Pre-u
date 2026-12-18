@@ -103,6 +103,13 @@ function suite(assert,privateCopy) {
     convertirCalendario(D,'mes',dia===31?1:31,fixHoy);eq(totalTramos(tramosAhorro(D),'mes'),sum);
     convertirCalendario(D,'mes',dia,fixHoy);eq(motor(D),before);cases++;
   }
+  // Un objetivo con fecha futura no puede dejar de aportar al cambiar entre tres calendarios.
+  D=base('semana',1,'2026-10-19');fijarDiaMes(D);
+  D.objetivos=[{id:'finito',creado:D.creado,modo:'fecha',hasta:'2027-06-30',meta:123.45,inicial:0,planes:[{...tramo(inicioPeriodo(D.creado,'semana'),inicioPeriodo('2027-06-30','semana'),123.45,'semana'),modo:'fecha'}]}];
+  eq(calcular(D,'2027-07-31').objAcc.finito,123.45);
+  convertirCalendario(D,'mes',1,fixHoy);eq(calcular(D,'2027-07-31').objAcc.finito,123.45);
+  convertirCalendario(D,'mes',15,fixHoy);eq(calcular(D,'2027-07-31').objAcc.finito,123.45);
+  convertirCalendario(D,'semana',15,fixHoy);eq(calcular(D,'2027-07-31').objAcc.finito,123.45);cases++;
   // Un cambio real del plan en la segunda vista no se descarta al volver.
   D=base();fijarDiaMes(D);
   D.gastarHasta='2027-03-15';D.repartoAhorro=[tramo(inicioPeriodo(D.creado,'semana'),inicioPeriodo(D.gastarHasta,'semana'),333.33,'semana')];

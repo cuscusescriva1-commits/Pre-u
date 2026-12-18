@@ -6196,8 +6196,10 @@ function conservarDiasEditados(actuales, originales, P, fecha = '') {
 function intervalosObjetivo(o, P, hoy) {
   const planes = o.planes || [], ultimo = planes[planes.length - 1];
   if (!ultimo) return { partes: [], recurrente: false };
-  const recurrente = !o.cerrado && ultimo.modo !== 'fecha';
-  let fin = o.cerrado ? periodoAnterior(o.cerrado, P) : recurrente ? inicioPeriodo(hoy, P) : ultimo.ultimo;
+  // Los objetivos finitos proyectados terminan con una cuota cero: no son recurrentes.
+  // Al cambiar a un tercer calendario se deben conservar también sus cuotas futuras.
+  const recurrente = !o.cerrado && o.modo !== 'fecha' && ultimo.modo !== 'fecha';
+  let fin = o.cerrado ? periodoAnterior(o.cerrado, P) : recurrente ? inicioPeriodo(hoy, P) : (ultimo.ultimo || ultimo.desde);
   if (recurrente && fin < ultimo.desde) fin = ultimo.desde;
   // Cubrir hasta el final de la vista alternativa actual (como máximo un mes más).
   if (recurrente) fin = inicioPeriodo(masDias(finPeriodo(fin, P), 62), P);
@@ -6206,7 +6208,10 @@ function intervalosObjetivo(o, P, hoy) {
     let plan = null;
     planes.forEach(x => { if (x.desde <= p) plan = x; });
     const importe = !plan ? 0 : plan.modo === 'fecha' ? (p <= plan.ultimo ? cuotaTramo(plan, p, P) : 0) : plan.cuota || 0;
-    partes.push({a:p,b:finPeriodo(p,P),importe});
+    let a = p, b = finPeriodo(p,P);
+    if (fechaPlanValida(o.creado) && a < o.creado) { a = o.creado; if (b < a) b = a; }
+    if (o.modo === 'fecha' && fechaPlanValida(o.hasta) && b > o.hasta) { b = o.hasta; if (a > b) a = b; }
+    partes.push({a,b,importe});
   }
   return { partes, recurrente, cuota: ultimo.cuota || 0 };
 }
