@@ -764,8 +764,13 @@ select:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
 .barra button:active{transform:none}.barra button:active svg{transform:scale(.88)}
 .barra button:focus-visible{outline-offset:-3px}
 .barra button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.app.tab-entrada{animation:ux-tab-entrada 170ms ease-out}
-@keyframes ux-tab-entrada{from{opacity:.68}to{opacity:1}}
+/* Una barra sólida no repinta todo lo que hay detrás mientras se desplaza.
+   El indicador y la respuesta táctil siguen animándose, no toda la pantalla. */
+.barra{background:var(--cristal-solido);-webkit-backdrop-filter:none;backdrop-filter:none}
+.app.tab-entrada{animation:none}
+.app.tab-entrada .cab{animation:ux-tab-cab 120ms ease-out}
+@keyframes ux-tab-cab{from{opacity:.86;transform:translateY(2px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.app.tab-entrada .cab{animation:none}}
 @media(max-width:374px){.barra button{font-size:10.5px}}
 @media(max-width:340px){.barra button{font-size:9.5px}}
 @media(prefers-reduced-motion:reduce){.barra::before,.barra button svg,.barra button,.app.tab-entrada{transition:none!important;animation:none!important}.barra button.on svg,.barra button:active svg{transform:none}}
@@ -1728,8 +1733,8 @@ function cicloDeSemana(d, w) { const c = inicioCiclo(masDias(w, 3)), c0 = inicio
 // ya va con el mes nuevo: lo que tenías al empezar se suma a esa semana y lo que quedaba del mes anterior también va en ella.
 const primerCicloSem = d => cicloDeSemana(d, lunesDe(d.creado));
 function semanasDelCiclo(d, c) {
-  const primera = lunesDe(d.creado), r = [];
-  for (let w = lunesDe(masDias(c, -7)); w <= finCiclo(c); w = masDias(w, 7)) if (w >= primera && cicloDeSemana(d, w) === c) r.push(w);
+  const primera = lunesDe(d.creado), r = [], fin = finCiclo(c);
+  for (let w = lunesDe(masDias(c, -7)); w <= fin; w = masDias(w, 7)) if (w >= primera && cicloDeSemana(d, w) === c) r.push(w);
   return r;
 }
 // Repartir una cantidad en n partes iguales, en céntimos exactos (los céntimos que sobran, a las últimas)
@@ -1774,7 +1779,23 @@ function fechasDe(item, desde, hasta) {
 const clave = (item, f) => item.id + '|' + f;
 
 // ---------- Ahorros para gastar: cuánto toca en cada periodo ----------
-const contarPeriodos = (a, b, P) => { let n = 0; for (let p = a; p <= b; p = siguientePeriodo(p, P)) n++; return n; };
+// Contar periodos sin recorrer todas las semanas por cada cuota. En fechas antiguas
+// o no canónicas conservar el recorrido original (incluye exactamente ambos extremos).
+function contarPeriodos(a, b, P) {
+  if (a > b) return 0;
+  if (typeof a === 'string' && typeof b === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(a) && /^\d{4}-\d{2}-\d{2}$/.test(b)) {
+    const ta = aUTC(a), tb = aUTC(b);
+    if (Number.isFinite(ta) && Number.isFinite(tb) && deUTC(ta) === a && deUTC(tb) === b) {
+      if (P !== 'mes') return Math.floor((tb - ta) / (7 * 864e5)) + 1;
+      if (+a.slice(0,4) >= 1000 && Number.isInteger(DIA_MES) && DIA_MES >= 1 && DIA_MES <= 31) {
+        const meses = (+b.slice(0,4) - +a.slice(0,4)) * 12 + +b.slice(5,7) - +a.slice(5,7);
+        return meses + 1 - (meses > 0 && b < diaEnMes(b,DIA_MES) ? 1 : 0);
+      }
+    }
+  }
+  let n = 0; for (let p = a; p <= b; p = siguientePeriodo(p, P)) n++; return n;
+}
 const periodoAnterior = (p, P) => P === 'mes' ? inicioCiclo(masDias(p, -1)) : masDias(p, -7);
 // Tramos [{ desde, ultimo, n, total }]: «total» € repartidos a partes iguales entre «n» periodos empezando en «desde».
 // Si no se ha cambiado nunca, un solo tramo desde el principio hasta la fecha elegida.
@@ -2118,7 +2139,39 @@ let entradaAbierta = false;
 let vistaAntesAjustes = 'inicio';
 let movFiltro = { q: '', tipo: '', cuenta: '' };
 let otraCantidad = false;  // si está abierto el campo «Otra cantidad» del aviso de ingresos
-const guardarDatos = () => guardar('presu', D);
+// Caché exclusiva del render: nunca se usa para guardar, simular o modificar datos.
+let cacheVista = null, cacheVistaActiva = false;
+function invalidarCacheVista() { cacheVista = null; }
+function conCacheVista(fn) {
+  const snapshot = JSON.stringify(D), hoy = hoyIso();
+  if (!cacheVista || cacheVista.d !== D || cacheVista.snapshot !== snapshot || cacheVista.hoy !== hoy) {
+    cacheVista = { d:D, snapshot, hoy, valores:new Map() };
+  }
+  fijarDiaMes(D);
+  cacheVistaActiva = true;
+  try { return fn(); } finally { cacheVistaActiva = false; }
+}
+function memoVista(clave, fn) {
+  if (!cacheVistaActiva || !cacheVista) return fn();
+  const m = cacheVista.valores;
+  if (m.has(clave)) return m.get(clave);
+  const valor = fn();
+  // Límite explícito: no retener el historial de todas las fechas consultadas.
+  if (m.size >= 8) m.delete(m.keys().next().value);
+  m.set(clave, valor);
+  return valor;
+}
+function calcularVista(d, hoy = hoyIso(), hasta, hist) {
+  if (!cacheVistaActiva || !cacheVista || d !== D || hoy !== cacheVista.hoy) return calcular(d,hoy,hasta,hist);
+  const periodo = hasta || inicioPeriodo(hoy,d.periodo);
+  const valor = memoVista('calculo:'+periodo, () => {
+    const historial = [];
+    return { c:calcular(d,hoy,hasta,historial), historial };
+  });
+  if (hist) for (const r of valor.historial) hist.push(r);
+  return valor.c;
+}
+const guardarDatos = () => { invalidarCacheVista(); return guardar('presu', D); };
 // Tema: 'auto' (como el móvil) · 'claro' · 'oscuro'. Se guarda aparte: es del móvil, no de tus datos.
 function temaActual() { try { const t = localStorage.getItem('presu_tema'); return t === 'claro' || t === 'oscuro' ? t : 'auto'; } catch (e) { return 'auto'; } }
 function aplicarTema(t) {
@@ -2196,7 +2249,7 @@ function pintarInicio(recien) {
 const PESTANAS = [['inicio','Inicio'],['movimientos','Movimientos'],['calendario','Calendario'],['resumen','Resumen']];
 function pintarApp(conAnimacion, entrePestanas = false) {
   const y = window.scrollY;
-  const v = vista === 'inicio' ? vistaInicio() : vista === 'movimientos' ? vistaMovimientos() : vista === 'ajustes' ? vistaAjustes() : vista === 'calendario' ? vistaCalendario() : vista === 'games' ? vistaGames() : vistaResumen();
+  const v = conCacheVista(() => vista === 'inicio' ? vistaInicio() : vista === 'movimientos' ? vistaMovimientos() : vista === 'ajustes' ? vistaAjustes() : vista === 'calendario' ? vistaCalendario() : vista === 'games' ? vistaGames() : vistaResumen());
   const raiz=$('raiz'), zona=raiz.querySelector(':scope > .app');
   const saldoAnterior=zona?.dataset.vista===vista?uxSaldoAntes(zona):null;
   const contenido=`<section data-vista="${vista}" class="app ${conAnimacion ? (entrePestanas?'tab-entrada':'') : 'quieta'}">${v.html}</section>`;
@@ -2205,7 +2258,8 @@ function pintarApp(conAnimacion, entrePestanas = false) {
   let nav=raiz.querySelector(':scope > .barra');
   if(vista==='ajustes'){if(nav)nav.remove();}
   else {
-    if(!nav){raiz.insertAdjacentHTML('beforeend',barra());nav=raiz.querySelector(':scope > .barra');}
+    if(!nav){raiz.insertAdjacentHTML('beforeend',barra());nav=raiz.querySelector(':scope > .barra');
+      nav.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>irA(b.dataset.v));}
     sincronizarBarra(nav);
   }
   if (!conAnimacion) window.scrollTo(0, y);
@@ -2221,7 +2275,6 @@ function sincronizarBarra(nav){
     const activa=b.dataset.v===vista;
     b.classList.toggle('on',activa);
     if(activa)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
-    b.onclick=()=>irA(b.dataset.v);
   });
 }
 function irA(v) {
@@ -2284,7 +2337,7 @@ function ultimosMovimientos(movimientos,h) {
   return recientes;
 }
 function vistaInicio() {
-  const c = calcular(D), mes = D.periodo === 'mes', h = hoyIso();
+  const c = calcularVista(D), mes = D.periodo === 'mes', h = hoyIso();
   const rango = textoRango(c.ini, c.fin);
   const pct = c.queda < 0 ? 100 : c.total > 0 ? Math.min(100, c.queda / c.total * 100) : 0;
 
@@ -2335,12 +2388,12 @@ function vistaInicio() {
   // ⏳ Esperando un ingreso fijo que ya tocaba (27/10, Carmen y Mercedes veían −885 € el día de cobro): se enseña lo que te quedará
   let espera = null;
   if (c.pendientes.length) {
-    const d2 = JSON.parse(JSON.stringify(D));
+    const d2 = {...D, cambios:{...D.cambios}};
     c.pendientes.forEach(x => { d2.cambios[clave(x.item, x.fecha)] = { importe: x.item.importe }; });
-    const q2 = calcular(d2).queda;
+    const previsto = memoVista('inicio:previsto', () => calcular(d2)), q2 = previsto.queda;
     if (Math.abs(q2 - c.queda) > 0.5) {
       const its = [...new Set(c.pendientes.map(x => x.item))];
-      espera = { queda: q2, total: calcular(d2).total, txt: its.length === 1 ? fraseIngreso(its[0]) + ' (' + eur(its[0].importe) + ')' : 'lo que esperas' };
+      espera = { queda: q2, total: previsto.total, txt: its.length === 1 ? fraseIngreso(its[0]) + ' (' + eur(its[0].importe) + ')' : 'lo que esperas' };
       filas.splice(0, 0, ['⏳ ' + (its.length === 1 ? mayus(fraseIngreso(its[0])) : 'Lo que esperas') + ' · por contestar', '+' + eur(r2(q2 - c.queda))]);
     }
   }
@@ -2630,7 +2683,7 @@ function rachaNegativa(c, falta) {
   if (!(falta >= Math.max(5, normal * 0.1))) return null;
   if (D.negNo && contarPeriodos(D.negNo, c.ini, P) <= 4) return null;   // dijo «Ahora no»: no se vuelve a proponer en 4 semanas
   if (D.movimientos.some(m => m.origen === 'repartoNeg' && m.tipo === 'gasto' && m.repartirHasta >= c.ini)) return null;   // ya lo está repartiendo
-  const hist = []; calcular(D, hoyIso(), undefined, hist);
+  const hist = []; calcularVista(D, hoyIso(), undefined, hist);
   let n = 0;
   for (let i = hist.length - 1; i >= 0; i--) { const r = hist[i]; if (r.ini >= c.ini) continue; if (r.queda < -0.004) n++; else break; }
   return n >= minN ? { n } : null;
@@ -2958,7 +3011,7 @@ function umbralIngresoGrande() {
   return Math.max(2 * normalTipico(), 50);
 }
 // Lo normal de tu semana (o mes) para gastar: lo que te entra + para gastar − fijos − objetivos − lo de cada año
-function normalPeriodo(c) { c = c || calcular(D); return Math.max(0, r2(c.entra + c.deInicio + c.deAhorros + (c.deRepartos || 0) - c.fijos - (c.aObjetivos || 0) - (c.aAnual || 0))); }
+function normalPeriodo(c) { c = c || calcularVista(D); return Math.max(0, r2(c.entra + c.deInicio + c.deAhorros + (c.deRepartos || 0) - c.fijos - (c.aObjetivos || 0) - (c.aAnual || 0))); }
 // Gasto grande (¿lo repartimos?): por semanas, más del doble de tu semana; por meses, más de la mitad de tu mes (27/10: la matrícula de 900 € de Mercedes no preguntaba)
 // (28/10, q14) Se mira lo normal de ahora y el del periodo siguiente: el primer mes de Nico tenía 23 € (cobraba a final de mes) y un súper de 50 € «era mucho»
 const normalTipico = () => { const h = hoyIso(); return Math.max(normalPeriodo(), normalPeriodo(calcular(D, h, siguientePeriodo(inicioPeriodo(h, D.periodo), D.periodo)))); };
@@ -3588,7 +3641,7 @@ function vistaMovimientos() {
   const ini = movIni, fin = finPeriodo(ini, P), esActual = ini === actual;
   const anterior = periodoAnterior(ini, P);
   const futuro = ini > actual;
-  const c = calcular(D, h, ini);
+  const c = calcularVista(D, h, ini);
   const titulo = esActual ? (mes ? 'Este mes' : 'Esta semana')
     : siguientePeriodo(ini, P) === actual ? (mes ? 'El mes pasado' : 'La semana pasada')
     : siguientePeriodo(actual, P) === ini ? (mes ? 'El mes que viene' : 'La semana que viene') : textoRango(ini, fin);
@@ -3939,8 +3992,9 @@ const diasEntre = (a, b) => Math.round((aUTC(b) - aUTC(a)) / 864e5);
 const esProgramado = m => m.tipo === 'gasto' && m.origen === 'programado';
 // Lo que cuenta para la racha: tus gastos normales (no la hucha, ni objetivos, ni lo programado, ni los descuadres)
 const cuentaParaDia = m => m.tipo === 'gasto' && !m.hucha && !m.objetivo && !m.repartirHasta && m.origen !== 'programado' && m.origen !== 'cuadre';
-function datosCalendario() {
-  const h = hoyIso(), hist = [], c = calcular(D, h, undefined, hist);
+function datosCalendario() { return memoVista('calendario:datos', calcularDatosCalendario); }
+function calcularDatosCalendario() {
+  const h = hoyIso(), hist = [], c = calcularVista(D, h, undefined, hist);
   const lim = {}, gasto = {};
   D.movimientos.forEach(m => { if (cuentaParaDia(m) && m.fecha <= h) gasto[m.fecha] = r2((gasto[m.fecha] || 0) + m.importe); });
   const programados = D.movimientos.filter(m => esProgramado(m) && !m.hucha && !m.objetivo);
@@ -3982,7 +4036,7 @@ function loQueViene(n, indice, cActual) {
   const primero = inicioPeriodo(D.creado, P), actual = inicioPeriodo(h, P) < primero ? primero : inicioPeriodo(h, P);
   const anio = mes ? 12 : 52;
   let ult = actual; for (let i = 1; i < anio; i++) ult = siguientePeriodo(ult, P);
-  const hist = []; calcular(D, h, ult, hist);
+  const hist = []; calcularVista(D, h, ult, hist);
   const fut = hist.filter(r => r.ini >= actual);
   const normal = normalPeriodo(fut[0]);
   const periodos = fut.slice(0, n).map((r, i) => {
@@ -4133,7 +4187,7 @@ function avisoJusto(c) {
   if (D.justoVisto === sig) return null;
   const progs = D.movimientos.filter(m => esProgramado(m) && !m.hucha && !m.objetivo && m.fecha >= sig && m.fecha <= fin);
   if (!progs.length) return null;
-  const r = calcular(D, h, sig), x = r2(r.queda - r.arrastre + Math.min(0, r.arrastre));   // como en el Calendario
+  const r = calcularVista(D, h, sig), x = r2(r.queda - r.arrastre + Math.min(0, r.arrastre));   // como en el Calendario
   return vaJusto(x, normalPeriodo(c || calcular(D))) ? { sig, fin, x, progs } : null;
 }
 // Programar un gasto (o cambiar uno programado): importe, qué es, categoría, cuenta y día. No se repite.
@@ -4263,7 +4317,7 @@ function saldoCuenta(c) {
 }
 
 function vistaResumen() {
-  const c = calcular(D), h = hoyIso(), mes = D.periodo === 'mes', a = D.ahorro;
+  const c = calcularVista(D), h = hoyIso(), mes = D.periodo === 'mes', a = D.ahorro;
   const pct = c.total > 0 ? Math.min(100, Math.max(0, c.gastado / c.total * 100)) : (c.gastado > 0 ? 100 : 0);
   const dias = Math.round((aUTC(c.fin) - aUTC(h)) / 864e5) + 1;
   const porDia = c.queda > 0 ? `Te ${dias === 1 ? 'queda 1 día' : 'quedan ' + dias + ' días'} · unos ${eur(c.queda / dias)} al día` : (c.queda < 0 ? 'Te has pasado ' + eur(-c.queda) : 'No te queda nada para gastar');
@@ -4512,7 +4566,7 @@ function textoCuadrado() {
 }
 // Cuánto de la hucha está en esta cuenta (lo que dice el banco la incluye; Pre$u nunca la cuenta para gastar)
 function huchaEnCuenta(id, c) {
-  const a = D.ahorro; c = c || calcular(D);
+  const a = D.ahorro; c = c || calcularVista(D);
   if (!(c.hucha > 0)) return 0;
   // Ingresos extra que mandaste a la hucha: están en la cuenta donde te llegaron
   const extra = r2(D.movimientos.filter(x => conDestino(x) && x.destino === 'hucha' && cuentaApp(x.cuenta) === id).reduce((s, x) => s + x.importe, 0));
@@ -5477,7 +5531,7 @@ const objetivosVivos = () => (D.objetivos || []).filter(o => !o.cerradoEn);
 // Lo que se aparta para este objetivo en el periodo de hoy (sin contar ingresos extra que le mandaste)
 function aporteEsta(o, c) {
   const P = D.periodo, act = inicioPeriodo(hoyIso(), P);
-  c = c || calcular(D);
+  c = c || calcularVista(D);
   const antes = (c.objAccIni || {})[o.id];
   return aporteObjetivo(o, act, P, antes == null ? o.inicial || 0 : antes);
 }
@@ -5486,12 +5540,12 @@ const unidad = P => P === 'mes' ? 'al mes' : 'a la semana';
 function accAntes(o, act, c) {
   const P = D.periodo, prev = periodoAnterior(act, P);
   if (prev < inicioPeriodo(D.creado, P)) return r2(o.inicial || 0);
-  const v = ((c && c.ini===act ? c : calcular(D, hoyIso(), act)).objAccIni || {})[o.id];   // (incluye lo que sobró la semana pasada, si va a tus objetivos)
+  const v = ((c && c.ini===act ? c : calcularVista(D, hoyIso(), act)).objAccIni || {})[o.id];   // (incluye lo que sobró la semana pasada, si va a tus objetivos)
   return r2(v == null ? o.inicial || 0 : v);
 }
 // Cuánto llevas, lo que apartas ahora y cuándo lo tendrás
 function infoObjetivo(o, c) {
-  c = c || calcular(D);
+  c = c || calcularVista(D);
   const P = D.periodo, act = inicioPeriodo(hoyIso(), P), lleva = r2((c.objAcc || {})[o.id] ?? (o.inicial || 0));
   const antes = accAntes(o, act, c), ahora = r2(lleva - antes), proximo = aporteObjetivo(o, siguientePeriodo(act, P), P, lleva);
   const hecho = o.meta > 0 && lleva >= o.meta - 0.004;
@@ -5862,7 +5916,7 @@ const APARTADOS = {
 function irAjuste(k) { subAj = k; pintarApp(true); window.scrollTo(0, 0); }
 
 function vistaAjustes() {
-  const mes = D.periodo === 'mes', a = D.ahorro, c = calcular(D);
+  const mes = D.periodo === 'mes', a = D.ahorro, c = calcularVista(D);
   const fila = (it, t) => `<div class="mov" data-t="${t}" data-id="${it.id}"><div class="ico">${it.emoji}</div>
     <div class="txt"><b>${esc(it.nombre)}</b><span>${esc(descFijo(it))}</span></div><div class="ir">›</div></div>`;
   const ingresos = D.ingresos.filter(activo), fijos = D.fijos.filter(activo);
@@ -5935,7 +5989,7 @@ function vistaAjustes() {
         $('bBorrar').onclick = () => {
           if (!confirm('¿Seguro? Se borrará todo lo que tienes en Pre$u y volverás a empezar.' + (D.ultimaCopia ? '' : '\nNo has hecho ninguna copia: no se podrá recuperar.'))) return;
           localStorage.removeItem('presu'); localStorage.removeItem('presu_borrador');
-          D = null; F = null; vista = 'inicio'; subAj = ''; B = VACIO(); direccion = 1;
+          D = null; invalidarCacheVista(); F = null; vista = 'inicio'; subAj = ''; B = VACIO(); direccion = 1;
           pintar(); window.scrollTo(0, 0);
         };
       }

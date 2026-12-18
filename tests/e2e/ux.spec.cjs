@@ -244,3 +244,29 @@ test('reparación del reparto antiguo, ida y vuelta semanal/mensual y persistenc
   expect(datos.cuentas).toEqual(d.cuentas);
   expect(errores).toEqual([]);
 });
+
+test('navegación repetida conserva datos, foco y calcula tras guardar',async ({page})=>{
+  const errores=await iniciar(page),antes=await estado(page);
+  // Real taps across the four views, then rapid programmatic clicks to exercise interruption.
+  for(let i=0;i<2;i++)for(const v of ['movimientos','calendario','resumen','inicio']){
+    await page.locator('.barra button[data-v="'+v+'"]').click();
+    await expect(page.locator('.app')).toHaveAttribute('data-vista',v);
+    await expect(page.locator('.barra [aria-current=page]')).toHaveCount(1);
+  }
+  await page.evaluate(()=>{for(const v of ['calendario','resumen','movimientos','inicio'])document.querySelector('.barra button[data-v="'+v+'"]').click();});
+  await expect(page.locator('.app')).toHaveAttribute('data-vista','inicio');
+  const styles=await page.locator('.barra').evaluate(el=>({filter:getComputedStyle(el).backdropFilter||getComputedStyle(el).webkitBackdropFilter,animation:getComputedStyle(document.querySelector('.app')).animationName}));
+  expect(styles.filter).toBe('none');expect(styles.animation).toBe('none');
+  expect(await estado(page)).toBe(antes);
+  await page.locator('#iApuntar').click();await page.locator('#aImp').fill('12,50');
+  await page.locator('#aDesc').fill('Prueba de navegación');await page.locator('#bGuardar').click();
+  await expect(page.locator('.hero .grande')).toContainText('187,50');
+  for(const v of ['calendario','resumen','movimientos','inicio']){
+    await page.locator('.barra button[data-v="'+v+'"]').click();
+    await expect(page.locator('.app')).toHaveAttribute('data-vista',v);
+  }
+  await expect(page.locator('.hero .grande')).toContainText('187,50');
+  await expect(page.locator('.inicio-recientes')).toContainText('Prueba de navegación');
+  expect(JSON.parse(await estado(page)).movimientos).toHaveLength(1);
+  expect(errores).toEqual([]);
+});
