@@ -749,6 +749,80 @@ select:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
 #deshacer.ver .ux-confirm path{animation:ux-tick 250ms var(--ux-ease) both}
 @keyframes ux-tick{from{stroke-dashoffset:20}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.simular-acceso,#deshacer,#deshacer .ux-confirm path{animation:none!important;transition:none!important}}
+/* Navegación 2.3: indicador continuo, contraste y feedback táctil. */
+:root{--nav-seleccion:#ccefe0;--nav-contorno:#a5dbc6;--nav-tinta:#086346}
+@media(prefers-color-scheme:dark){:root:not([data-tema="claro"]){--nav-seleccion:#173e30;--nav-contorno:#2b654f;--nav-tinta:#81edbe}}
+:root[data-tema="oscuro"]{--nav-seleccion:#173e30;--nav-contorno:#2b654f;--nav-tinta:#81edbe}
+.barra{--nav-p:5px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));isolation:isolate;padding:var(--nav-p);overflow:hidden}
+.barra::before{content:"";position:absolute;left:var(--nav-p);top:var(--nav-p);bottom:var(--nav-p);width:calc((100% - 2*var(--nav-p))/4);border-radius:24px;
+  background:var(--nav-seleccion);box-shadow:inset 0 0 0 1px var(--nav-contorno);transform:translateX(calc(var(--tab-index,0)*100%));transition:transform 270ms cubic-bezier(.22,1,.36,1),opacity 140ms ease;pointer-events:none;z-index:-1}
+.barra[data-seleccion="no"]::before{opacity:0}
+.barra button{position:relative;min-width:0;min-height:58px;background:transparent;gap:4px;padding:8px 1px 5px;color:var(--sub);transition:color 160ms ease;box-shadow:none}
+.barra button.on{background:transparent;box-shadow:none;color:var(--nav-tinta);font-weight:750}
+.barra button svg{transition:transform 180ms cubic-bezier(.22,1,.36,1),stroke-width 180ms ease;transform:translateY(0);stroke-width:1.75}
+.barra button.on svg{transform:translateY(-2px);stroke-width:2.25}
+.barra button:active{transform:none}.barra button:active svg{transform:scale(.88)}
+.barra button:focus-visible{outline-offset:-3px}
+.barra button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.app.tab-entrada{animation:ux-tab-entrada 170ms ease-out}
+@keyframes ux-tab-entrada{from{opacity:.68}to{opacity:1}}
+@media(max-width:374px){.barra button{font-size:10.5px}}
+@media(max-width:340px){.barra button{font-size:9.5px}}
+@media(prefers-reduced-motion:reduce){.barra::before,.barra button svg,.barra button,.app.tab-entrada{transition:none!important;animation:none!important}.barra button.on svg,.barra button:active svg{transform:none}}
+/* Hallazgos concretos de la exploración local. */
+.entrada-cerrar{min-width:44px}
+.enlace-copia{min-height:44px}
+.ajuste-fila input{min-height:44px}
+.mov .txt[role="button"]{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.mov-resultados button{border:0;background:transparent;color:var(--acento);border-radius:10px;font-weight:650}
+.mov-resultados button:active{background:var(--campo)}
+/* Pre$u 2.3 · Sistema de movimiento. Feedback rápido, sin cambiar el layout. */
+:root{--ux-press:90ms;--ux-release:160ms;--ux-state:220ms;--ux-spring:cubic-bezier(.2,.8,.25,1.08);--ux-settle:cubic-bezier(.22,1,.36,1)}
+button:not(:disabled),summary,[role="button"],a[href]{touch-action:manipulation}
+button:not(:disabled):not(.interruptor):not(.cat-eleccion):not(.donut-centro):not(.pg-mini){
+  transition:scale var(--ux-release) var(--ux-spring),background-color var(--ux-state) ease,color var(--ux-state) ease
+}
+button:not(:disabled):not(.interruptor):not(.cat-eleccion):not(.donut-centro):not(.pg-mini)[data-ux-press="button"]{
+  scale:.955;transition-duration:var(--ux-press)
+}
+.boton:active:not(:disabled),.mini-b:active:not(:disabled),.atras:active{transform:none}
+.barra button[data-ux-press="button"]{scale:1;filter:none}
+.barra button[data-ux-press="button"] svg{transform:translateY(-1px) scale(.86)}
+.barra button svg{transition:transform 180ms var(--ux-spring),stroke-width 180ms ease}
+:where(.mov,.lv-f,.res-fila,.obj-fila,.ajuste-fila,.aj-menu,.cat-eleccion,summary,[role="button"]){transition:background-color var(--ux-release) ease}
+[data-ux-press="row"]{background-color:var(--campo);border-radius:8px}
+.cat-eleccion[data-ux-press="button"],.donut-centro[data-ux-press="button"]{background-color:var(--campo);filter:brightness(.94)}
+[data-ux-press="row"] .ir,[data-ux-press="row"] .flecha{opacity:1;translate:2px 0}
+.mov .ir,.res-fila .ir,.obj-fila .ir{transition:translate var(--ux-release) var(--ux-settle),opacity var(--ux-release) ease}
+input:not([type="range"]):not([type="file"]),textarea,select{transition:box-shadow var(--ux-release) ease,background-color var(--ux-release) ease}
+input.importe:focus{box-shadow:inset 0 -2px 0 var(--acento)}
+.seg.ux-segmento{position:relative;isolation:isolate}
+.seg.ux-segmento>button{position:relative;z-index:1}
+.seg.ux-segmento>button.on{background:transparent;box-shadow:none}
+.ux-seg-indicador{position:absolute;background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.14);pointer-events:none;z-index:0;transform-origin:left center}
+.ux-selected{animation:ux-selection var(--ux-state) var(--ux-spring)}
+@keyframes ux-selection{0%{scale:.93;opacity:.78}100%{scale:1;opacity:1}}
+.interruptor{transition:background-color var(--ux-state) ease}
+.interruptor::after{transition:transform var(--ux-state) var(--ux-spring)}
+.interruptor[data-ux-press]::after{scale:1.13 .96}
+.interruptor.ux-switch-changed::after{animation:ux-knob var(--ux-state) var(--ux-spring) both}
+@keyframes ux-knob{from{transform:translateX(var(--ux-knob-from))}to{transform:translateX(var(--ux-knob-to))}}
+.opcion .marca,.opcion .ico{transition:background-color var(--ux-state) ease,border-color var(--ux-state) ease}
+.opcion.ux-selected .marca::after{animation:ux-check 190ms var(--ux-settle) both}
+@keyframes ux-check{from{opacity:0;scale:.65}to{opacity:1;scale:1}}
+.hero-detalle[open] .desglose{animation:ux-reveal 190ms var(--ux-settle) both}
+@keyframes ux-reveal{from{opacity:.45;translate:0 -4px}to{opacity:1;translate:0 0}}
+.hoja .ux-sheet-step{animation:ux-reveal 200ms var(--ux-settle) both}
+.hoja{transition:transform 300ms var(--ux-settle)}.hoja:not(.ver){transition-duration:220ms}
+.velo:not(.ver){transition-duration:180ms}
+.ux-value-changed{animation:ux-value 240ms var(--ux-settle)}
+@keyframes ux-value{from{opacity:.6;translate:0 3px}to{opacity:1;translate:0 0}}
+#rcDetalle.ux-content-changed{animation:ux-reveal 180ms var(--ux-settle) both}
+.barrita i{transform-origin:left center}
+@media(prefers-reduced-motion:reduce){
+  button,summary,[role="button"],[data-ux-press],input,textarea,select,.interruptor::after,.opcion .marca,.opcion .ico,.mov .ir,.res-fila .ir,.obj-fila .ir,.donut .trozo,.hero-detalle .desglose,.hoja .ux-sheet-step,.ux-selected,.opcion.ux-selected .marca::after,.ux-value-changed,#rcDetalle.ux-content-changed{animation:none!important;transition:none!important;scale:none!important;translate:none!important}
+  .barra button[data-ux-press="button"] svg{transform:none!important;scale:none!important}
+}
 </style>
 </head>
 <body>
@@ -763,6 +837,110 @@ select:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
 // =====================================================================
 
 const $ = id => document.getElementById(id);
+// Motor visual delegado: nunca cancela el toque ni retrasa una acción financiera.
+// El DOM se recrea en muchos flujos; las transiciones de selección recuperan el estado anterior.
+const uxReducido=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const uxAnimaciones=new WeakMap(),uxMarcas=new WeakMap();
+function uxAnimar(el,frames,options){
+  if(!el||uxReducido()||typeof el.animate!=='function')return null;
+  try{const anterior=uxAnimaciones.get(el);if(anterior)anterior.cancel();
+    const a=el.animate(frames,options);uxAnimaciones.set(el,a);
+    a.finished.then(()=>{if(uxAnimaciones.get(el)===a)uxAnimaciones.delete(el);},()=>{if(uxAnimaciones.get(el)===a)uxAnimaciones.delete(el);});return a;
+  }catch(_){return null;}
+}
+function uxControl(target){
+  if(!(target instanceof Element))return null;
+  for(let el=target;el&&el!==document.body;el=el.parentElement){
+    if(el.matches('input,textarea,select,label,[contenteditable="true"],.pg-tablero,.pg-pieza'))return null;
+    if(el.matches('button,summary,a[href],[role="button"],[role="switch"]')||typeof el.onclick==='function'){
+      if(el.matches(':disabled,[aria-disabled="true"]')||el.closest('[inert],[hidden]'))return null;
+      return el;
+    }
+  }return null;
+}
+let uxPulsado=null,uxPointer=null;
+function uxSoltar(){if(uxPulsado)uxPulsado.removeAttribute('data-ux-press');uxPulsado=null;uxPointer=null;}
+function uxPulsar(el){
+  uxSoltar();if(!el)return;
+  uxPulsado=el;
+  el.setAttribute('data-ux-press',el.matches('button')?'button':'row');
+}
+document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  const el=uxControl(e.target);if(!el)return;
+  uxPulsar(el);uxPointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+},true);
+document.addEventListener('pointermove',e=>{
+  if(uxPointer&&uxPointer.id===e.pointerId&&Math.hypot(e.clientX-uxPointer.x,e.clientY-uxPointer.y)>10)uxSoltar();
+},true);
+for(const nombre of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(nombre,e=>{
+  if(uxPointer&&uxPointer.id===e.pointerId)uxSoltar();
+},true);
+document.addEventListener('keydown',e=>{if(!e.repeat&&(e.key===' '||e.key==='Enter'))uxPulsar(uxControl(e.target));},true);
+document.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')uxSoltar();},true);
+window.addEventListener('blur',uxSoltar);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)uxSoltar();});
+const uxSeleccionado=b=>b.classList.contains('on')||b.getAttribute('aria-pressed')==='true'||b.getAttribute('aria-checked')==='true';
+function uxMarca(el,clase){
+  if(!el||uxReducido())return;
+  const anterior=uxMarcas.get(el), repetir=el.classList.contains(clase);
+  if(anterior){clearTimeout(anterior.timer);el.classList.remove(anterior.clase);}
+  if(repetir){el.classList.remove(clase);void el.offsetWidth;}
+  el.classList.add(clase);
+  const timer=setTimeout(()=>{el.classList.remove(clase);uxMarcas.delete(el);},350);
+  uxMarcas.set(el,{clase,timer});
+}
+function uxSegmento(grupo,anterior){
+  if(!grupo||!anterior||uxReducido())return;
+  const activo=grupo.querySelector('button.on');if(!activo)return;
+  const destino=activo.getBoundingClientRect(), marco=grupo.getBoundingClientRect();
+  if(!destino.width||!anterior.width||Math.abs(anterior.left-destino.left)<1)return;
+  const viejo=grupo.querySelector('.ux-seg-indicador');if(viejo){const a=uxAnimaciones.get(viejo);if(a)a.cancel();viejo.remove();}
+  const punto=document.createElement('span');punto.className='ux-seg-indicador';punto.setAttribute('aria-hidden','true');
+  Object.assign(punto.style,{left:(destino.left-marco.left)+'px',top:(destino.top-marco.top)+'px',width:destino.width+'px',height:destino.height+'px'});
+  grupo.classList.add('ux-segmento');grupo.prepend(punto);
+  const a=uxAnimar(punto,[{transform:'translateX('+(anterior.left-destino.left)+'px) scaleX('+anterior.width/destino.width+')'},{transform:'translateX(0) scaleX(1)'}],{duration:245,easing:'cubic-bezier(.2,.8,.25,1)'});
+  const retirar=()=>{punto.remove();if(!grupo.querySelector('.ux-seg-indicador'))grupo.classList.remove('ux-segmento');};
+  if(a)a.finished.then(retirar,retirar);else retirar();
+}
+// Recordar la selección ANTES de que los manejadores originales sustituyan el DOM.
+document.addEventListener('click',e=>{
+  if(uxReducido())return;
+  const b=uxControl(e.target);if(!b)return;
+  const grupo=b.closest('.seg[id]');
+  if(grupo&&b.matches('button')){
+    const anterior=(grupo.querySelector('.ux-seg-indicador')||grupo.querySelector('button.on'))?.getBoundingClientRect();
+    const id=grupo.id, valor=b.dataset.v;
+    requestAnimationFrame(()=>{const actual=$(id);if(actual?.querySelector('button.on')?.dataset.v===valor)uxSegmento(actual,anterior);});return;
+  }
+  if(!b.matches('.chip,.cat-t,.opcion,.dias button,.emo-grid button,.interruptor,.cat-eleccion'))return;
+  const antes=uxSeleccionado(b), ancla=b.id?b:b.parentElement.closest('[id]');
+  if(!ancla)return;
+  const datos=el=>JSON.stringify(Object.fromEntries(Object.entries(el.dataset).filter(([k])=>k!=='uxPress')));
+  const id=ancla.id, index=b===ancla?-1:[...ancla.querySelectorAll('button')].indexOf(b), clave=datos(b), etiqueta=b.textContent.trim();
+  requestAnimationFrame(()=>{
+    const nuevo=$(id), el=index===-1?nuevo:nuevo?.querySelectorAll('button')[index];
+    if(!el||!el.matches('button')||datos(el)!==clave||el.textContent.trim()!==etiqueta)return;
+    const despues=uxSeleccionado(el);if(antes===despues)return;
+    if(el.classList.contains('interruptor')){
+      el.style.setProperty('--ux-knob-from',antes?'20px':'0px');el.style.setProperty('--ux-knob-to',despues?'20px':'0px');uxMarca(el,'ux-switch-changed');
+    }else if(despues)uxMarca(el,'ux-selected');
+  });
+},true);
+// Mostrar importes reales inmediatamente; animar solo el cambio visual y la barra.
+function uxSaldoAntes(zona){
+  if(!zona||uxReducido())return null;
+  const grande=zona.querySelector('.hero .grande,.periodo-res .grande'), barra=zona.querySelector('.hero .barrita i,.periodo-res .barrita i');
+  return grande?{texto:grande.textContent,ancho:barra?parseFloat(barra.style.width):null}:null;
+}
+function uxSaldoDespues(zona,antes){
+  if(!zona||!antes)return;
+  const grande=zona.querySelector('.hero .grande,.periodo-res .grande'), barra=zona.querySelector('.hero .barrita i,.periodo-res .barrita i');
+  if(grande&&grande.textContent!==antes.texto)uxMarca(grande,'ux-value-changed');
+  const ancho=barra?parseFloat(barra.style.width):null;
+  if(barra&&Number.isFinite(antes.ancho)&&ancho>0&&antes.ancho!==ancho)uxAnimar(barra,[{transform:'scaleX('+antes.ancho/ancho+')'},{transform:'scaleX(1)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+}
+
 const leer = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 // Si el móvil no deja guardar (sin espacio, modo privado…), se avisa: si no, se perdería lo apuntado sin enterarse
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; }
@@ -834,7 +1012,7 @@ document.addEventListener('input', e => {
 }, true);
 let tAviso;
 function aviso(t) {
-  const a = $('aviso'); a.textContent = t; a.classList.add('ver');
+  const a = $('aviso'); a.textContent = t; a.classList.add('ver'); uxAnimar(a,[{opacity:.75},{opacity:1}],{duration:160,easing:'ease-out'});
   clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('ver'), 2200);
 }
 
@@ -972,7 +1150,7 @@ const PANTALLAS = {
 
   nombre: () => ({
     html: `<div class="emoji">🙂</div><h1>¿Cómo te llamas?</h1><p class="ayuda">Para saludarte al abrir la app.</p>
-      <input id="iNombre" class="texto" type="text" maxlength="30" autocomplete="given-name" enterkeyhint="next" placeholder="Tu nombre" value="${esc(B.nombre)}">`,
+      <input id="iNombre" aria-label="Tu nombre" class="texto" type="text" maxlength="30" autocomplete="given-name" enterkeyhint="next" placeholder="Tu nombre" value="${esc(B.nombre)}">`,
     alMontar() { const i = $('iNombre'); i.oninput = () => { B.nombre = i.value; guardarBorrador(); actualizarBoton(); }; setTimeout(() => i.focus(), 250); }
   }),
 
@@ -1741,6 +1919,36 @@ function planAnual(d, P, hoy, hastaP) {
 // Movimientos que llevan dinero a otro sitio: ingresos extra con destino y lo que apartas de lo que te sobró (tipo 'apartar', 27/10)
 const conDestino = x => x.tipo === 'ingreso' || x.tipo === 'apartar';
 
+// Índices efímeros por render/cálculo: no cachean datos financieros entre cambios.
+function indiceMovimientosDia(movimientos) {
+  const indice=new Map();
+  for(const m of movimientos){const lista=indice.get(m.fecha);if(lista)lista.push(m);else indice.set(m.fecha,[m]);}
+  return indice;
+}
+function indiceMovimientosPeriodo(movimientos,P,primero,ultimo) {
+  // Para historiales cortos, filtrar suele ser más barato que construir el índice.
+  if(movimientos.length<200 || aUTC(ultimo)-aUTC(primero)<90*864e5)return null;
+  const inicios=[], fines=[], indice=new Map(), fechas=new Map();
+  for(let p=primero;p<=ultimo;p=siguientePeriodo(p,P)){inicios.push(p);fines.push(finPeriodo(p,P));}
+  for(const m of movimientos){
+    const f=m.fecha;
+    // Los formatos no textuales conservan la comparación anterior de JavaScript.
+    if(typeof f!=='string')return null;
+    if(f<primero||f>ultimo)continue;
+    let periodo=fechas.get(f);
+    if(periodo===undefined){
+      // Búsqueda binaria del intervalo original. Conserva incluso fechas textuales no canónicas.
+      let lo=0,hi=inicios.length;
+      while(lo<hi){const mid=(lo+hi)>>1;if(inicios[mid]<=f)lo=mid+1;else hi=mid;}
+      const i=lo-1;periodo=i>=0&&f<=fines[i]?inicios[i]:null;
+      fechas.set(f,periodo);
+    }
+    if(periodo===null)continue;
+    const lista=indice.get(periodo);if(lista)lista.push(m);else indice.set(periodo,[m]);
+  }
+  return indice;
+}
+
 // ---------- El cálculo de cada semana o mes ----------
 // Va periodo a periodo desde que empezó a usar Pre$u hasta hoy, pasando lo que sobra (o falta) de uno al siguiente.
 // «hasta» (opcional): calcular hasta otro periodo, por ejemplo uno futuro para ver lo previsto
@@ -1785,6 +1993,7 @@ function calcular(d, hoy = hoyIso(), hasta, hist) {   // hist (opcional): array 
   // Gastos grandes repartidos en varias semanas y lo que se aparta para lo de cada año
   const trGas = d.movimientos.filter(esRepartido).map(x => tramoGasto(x, P));
   const anual = planAnual(d, P, hoy, actual);
+  const indicePeriodos=indiceMovimientosPeriodo(d.movimientos,P,primero,finPeriodo(actual,P));
   for (let p = primero; p <= actual; p = siguientePeriodo(p, P)) {
     if (p === actual) objAccIni = Object.assign({}, objAcc);   // lo que llevaba cada objetivo antes de este periodo
     const fin = finPeriodo(p, P);
@@ -1811,7 +2020,7 @@ function calcular(d, hoy = hoyIso(), hasta, hist) {   // hist (opcional): array 
     let aObjetivos = 0;
     objs.forEach(o => { const v = aporteObjetivo(o, p, P, objAcc[o.id]); objAcc[o.id] = r2(objAcc[o.id] + v); aObjetivos += v; });
     aObjetivos = r2(aObjetivos);
-    const movs = d.movimientos.filter(x => x.fecha >= p && x.fecha <= fin);
+    const movs = indicePeriodos ? (indicePeriodos.get(p)||[]) : d.movimientos.filter(x => x.fecha >= p && x.fecha <= fin);
     const extras = movs.filter(x => x.tipo === 'ingreso' && !x.destino && x.origen !== 'ahorrado').reduce((s, x) => s + x.importe, 0);
     const deAhorrado = r2(movs.filter(x => x.tipo === 'ingreso' && !x.destino && x.origen === 'ahorrado').reduce((s, x) => s + x.importe, 0));   // 💰 lo ahorrado que usas esta semana
     movs.forEach(x => { if (conDestino(x) && x.destino === 'objetivo' && objAcc[x.obj] != null) objAcc[x.obj] = r2(objAcc[x.obj] + x.importe); });
@@ -1973,24 +2182,48 @@ function pintarInicio(recien) {
   setTimeout(vueltaDeRescate, 400);
 }
 
-function pintarApp(conAnimacion) {
+const PESTANAS = [['inicio','Inicio'],['movimientos','Movimientos'],['calendario','Calendario'],['resumen','Resumen']];
+function pintarApp(conAnimacion, entrePestanas = false) {
   const y = window.scrollY;
   const v = vista === 'inicio' ? vistaInicio() : vista === 'movimientos' ? vistaMovimientos() : vista === 'ajustes' ? vistaAjustes() : vista === 'calendario' ? vistaCalendario() : vista === 'games' ? vistaGames() : vistaResumen();
-  $('raiz').innerHTML = `<section class="app ${conAnimacion ? '' : 'quieta'}">${v.html}</section>${vista === 'ajustes' ? '' : barra()}`;
+  const raiz=$('raiz'), zona=raiz.querySelector(':scope > .app');
+  const saldoAnterior=zona?.dataset.vista===vista?uxSaldoAntes(zona):null;
+  const contenido=`<section data-vista="${vista}" class="app ${conAnimacion ? (entrePestanas?'tab-entrada':'') : 'quieta'}">${v.html}</section>`;
+  // Mantener el mismo nodo de navegación: continuidad visual y foco del teclado.
+  if(zona) zona.outerHTML=contenido; else raiz.innerHTML=contenido;
+  let nav=raiz.querySelector(':scope > .barra');
+  if(vista==='ajustes'){if(nav)nav.remove();}
+  else {
+    if(!nav){raiz.insertAdjacentHTML('beforeend',barra());nav=raiz.querySelector(':scope > .barra');}
+    sincronizarBarra(nav);
+  }
   if (!conAnimacion) window.scrollTo(0, y);
   if ($('bAjustes')) $('bAjustes').onclick = () => irA('ajustes');
-  document.querySelectorAll('.barra button').forEach(b => b.onclick = () => irA(b.dataset.v));
   if (v.montar) v.montar();
+  uxSaldoDespues(raiz.querySelector(':scope > .app'),saldoAnterior);
+}
+function sincronizarBarra(nav){
+  const i=PESTANAS.findIndex(([v])=>v===vista);
+  nav.dataset.seleccion=i<0?'no':'si';
+  nav.style.setProperty('--tab-index',Math.max(0,i));
+  nav.querySelectorAll('button[data-v]').forEach(b=>{
+    const activa=b.dataset.v===vista;
+    b.classList.toggle('on',activa);
+    if(activa)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    b.onclick=()=>irA(b.dataset.v);
+  });
 }
 function irA(v) {
   if (v === vista) return window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  if (vista === 'games') pgPausar();   // 🎮 al salir de Games, Snake se para
+  if (vista === 'games') pgPausar();
   if (v === 'ajustes') vistaAntesAjustes = vista;
+  const entrePestanas=PESTANAS.some(([k])=>k===vista)&&PESTANAS.some(([k])=>k===v);
   vista = v; otraCantidad = false; subAj = '';
-  pintarApp(true); window.scrollTo(0, 0);
+  pintarApp(true,entrePestanas); window.scrollTo(0, 0);
 }
 function barra() {
-  return `<nav class="barra" aria-label="Navegación principal">${[['inicio', 'Inicio'], ['movimientos', 'Movimientos'], ['calendario', 'Calendario'], ['resumen', 'Resumen']].map(([v, t]) =>
+  const i=PESTANAS.findIndex(([k])=>k===vista);
+  return `<nav class="barra" aria-label="Navegación principal" data-seleccion="${i<0?'no':'si'}" style="--tab-index:${Math.max(0,i)}">${PESTANAS.map(([v, t]) =>
     `<button type="button" data-v="${v}" ${vista === v ? 'aria-current="page"' : ''} class="${vista === v ? 'on' : ''}">${ICONOS[v]}<span>${t}</span></button>`).join('')}</nav>`;
 }
 // Motion mini vendored locally; the app remains usable if animation is unavailable.
@@ -2028,6 +2261,16 @@ function notaCiclo(k) {
   const deMes = DIA_MES === 1 ? 'de ' + MESES_L[+k.ini.slice(5, 7) - 1] : `de tu mes (del ${fechaCorta(k.ini)} al ${fechaCorta(k.fin)})`;
   if (mensual.length === 1) { const x = mensual[0]; return `${esc(x.nombre)} (${eur(x.importe)} al mes) se reparte entre las ${k.n} semanas ${deMes}: unos ${eur(x.importe / k.n)} cada semana.`; }
   return `Lo mensual se reparte entre las ${k.n} semanas ${deMes}.`;
+}
+function ultimosMovimientos(movimientos,h) {
+  const recientes=[], comparar=(a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0);
+  for(const m of movimientos){
+    if(!(m.fecha<=h)||m.sinCuenta||!['gasto','ingreso','traspaso'].includes(m.tipo))continue;
+    const i=recientes.findIndex(x=>comparar(m,x)<0);
+    if(i===-1){if(recientes.length<3)recientes.push(m);}
+    else{recientes.splice(i,0,m);if(recientes.length>3)recientes.pop();}
+  }
+  return recientes;
 }
 function vistaInicio() {
   const c = calcular(D), mes = D.periodo === 'mes', h = hoyIso();
@@ -2109,7 +2352,7 @@ function vistaInicio() {
       <span>Es lo que no gastaste ${mes ? 'otros meses' : 'otras semanas'}. Si se queda aquí, es fácil gastarlo sin darte cuenta. ¿Lo apartamos?</span></div>
       <div class="ca-bot"><button class="mini-b si" id="iSobra">Elegir</button><button class="mini-b" id="iSobraNo">Dejarlo así</button></div></div>` : '';
 
-  const justo = avisoJusto();
+  const justo = avisoJusto(c);
   // 📉 Varias semanas seguidas en negativo (28/10, q04, decidido por Carles: se propone repartirlo, tú eliges en cuántas)
   const neg = !cubrir ? rachaNegativa(c, falta) : null;
   const tarjetaNeg = neg ? `<div class="tarjeta cuadra-aviso"><div class="ca-txt"><b>📉 Llevas ${neg.n} ${mes ? 'meses' : 'semanas'} en negativo</b>
@@ -2135,7 +2378,7 @@ function vistaInicio() {
   const diasRestantes = Math.max(1, Math.round((aUTC(c.fin) - aUTC(h)) / 864e5) + 1);
   const proximoCobro = D.ingresos.flatMap(it => fechasDe(it, masDias(h, 1), masDias(h, 366)).filter(f => !D.cambios[clave(it, f)])).sort()[0];
   const diasCobro = proximoCobro ? Math.round((aUTC(proximoCobro) - aUTC(h)) / 864e5) : null;
-  const recientes = D.movimientos.filter(m => m.fecha <= h && !m.sinCuenta && ['gasto','ingreso','traspaso'].includes(m.tipo)).slice().sort((a,b) => b.fecha.localeCompare(a.fecha) || (b.ts || 0) - (a.ts || 0)).slice(0,3);
+  const recientes=ultimosMovimientos(D.movimientos,h);
   const html = `
     <div class="cab"><div class="cab-izq">${LOGO}<div><h1 class="cab-hola">Hola, ${esc(D.nombre)}</h1>
       <div class="cab-sub">${mayus(DIAS_NOMBRE[diaSemana(h)])}, ${+h.slice(8)} de ${MESES_L[+h.slice(5, 7) - 1]}</div></div></div>${botonAjustes}</div>
@@ -3307,12 +3550,17 @@ function fijosDelPeriodo(ini, fin) {
 }
 
 const normalizarBusqueda = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-function coincideMovimiento(m, filtro) {
+const terminosBusqueda = q => normalizarBusqueda(q).split(/\s+/).filter(Boolean);
+function textoMovimientoBusqueda(m) {
+  const texto = [m.desc, m.cat, m.tipo, m.fecha, textoFecha(m.fecha), fechaCorta(m.fecha), eur(m.importe), !m.sinCuenta ? nombreCta(m.cuenta) : '', m.tipo === 'traspaso' ? nombreCta(m.a) : '', m.hucha ? 'Hucha' : '', esProgramado(m) && m.fecha > hoyIso() ? 'Programado' : '', m.destino || ''].join(' ');
+  return normalizarBusqueda(texto);
+}
+function coincideMovimiento(m, filtro, terminos=terminosBusqueda(filtro.q), texto=textoMovimientoBusqueda) {
   if (filtro.tipo && m.tipo !== filtro.tipo) return false;
   if (filtro.cuenta && (m.sinCuenta || (m.cuenta !== filtro.cuenta && !(m.tipo === 'traspaso' && m.a === filtro.cuenta)))) return false;
-  const texto = [m.desc, m.cat, m.tipo, m.fecha, textoFecha(m.fecha), fechaCorta(m.fecha), eur(m.importe), !m.sinCuenta ? nombreCta(m.cuenta) : '', m.tipo === 'traspaso' ? nombreCta(m.a) : '', m.hucha ? 'Hucha' : '', esProgramado(m) && m.fecha > hoyIso() ? 'Programado' : '', m.destino || ''].join(' ');
-  const normalizado = normalizarBusqueda(texto);
-  return normalizarBusqueda(filtro.q).split(/\s+/).every(p => normalizado.includes(p));
+  if (!terminos.length) return true;
+  const normalizado=texto(m);
+  return terminos.every(p => normalizado.includes(p));
 }
 function activarFila(el) {
   // A row with a separate Delete button must not nest it inside a role=button.
@@ -3397,10 +3645,15 @@ function vistaMovimientos() {
       };
       $('mSig').onclick = () => { if (ini >= ultimo) return aviso('Puedes mirar hasta un año adelante'); movIni = siguientePeriodo(ini, P); pintarApp(); };
       $('mNuevo').onclick = () => mostrarEntrada(true, true);
+      const filasMov=[...document.querySelectorAll('#mMovs .mov')];
+      let cacheBusqueda=new WeakMap(), diaBusqueda=hoyIso();
+      const textoIndexado=m=>{if(!cacheBusqueda.has(m))cacheBusqueda.set(m,textoMovimientoBusqueda(m));return cacheBusqueda.get(m);};
       const filtrar = () => {
         movFiltro = { q:$('mBuscar').value, tipo:$('mTipo').value, cuenta:$('mCuenta') ? $('mCuenta').value : '' };
-        const visibles = new Set(movs.filter(m => coincideMovimiento(m,movFiltro)).map(m => String(m.id)));
-        document.querySelectorAll('#mMovs .mov').forEach(el => { el.hidden=!visibles.has(el.dataset.id); });
+        const dia=hoyIso();if(dia!==diaBusqueda){cacheBusqueda=new WeakMap();diaBusqueda=dia;}
+        const terminos=terminosBusqueda(movFiltro.q);
+        const visibles = new Set(movs.filter(m => coincideMovimiento(m,movFiltro,terminos,textoIndexado)).map(m => String(m.id)));
+        filasMov.forEach(el => { const oculto=!visibles.has(el.dataset.id);if(el.hidden!==oculto)el.hidden=oculto; });
         const activo = !!(movFiltro.q.trim() || movFiltro.tipo || movFiltro.cuenta);
         $('mResultado').textContent = activo ? visibles.size + ' de ' + movs.length + ' movimientos del periodo' : movs.length + (movs.length === 1 ? ' movimiento apuntado' : ' movimientos apuntados');
         $('mLimpiar').hidden = !activo;
@@ -3453,8 +3706,8 @@ function abrirHoja(construir) {
 }
 // Arrastrar la hoja hacia abajo para cerrarla (como en iOS). Solo si está arriba del todo (si no, hace scroll).
 function arrastrarHoja(hoja, velo) {
-  let x0 = 0, y0 = 0, t0 = 0, dy = 0, estado = 'no';   // estado: '' (aún no se sabe) · 'arrastra' · 'no'
-  const empezar = (x, y) => { x0 = x; y0 = y; t0 = Date.now(); dy = 0; estado = hoja.scrollTop <= 0 ? '' : 'no'; };
+  let x0 = 0, y0 = 0, t0 = 0, dy = 0, altura = 1, estado = 'no';   // estado: '' (aún no se sabe) · 'arrastra' · 'no'
+  const empezar = (x, y) => { x0 = x; y0 = y; t0 = Date.now(); dy = 0; altura = Math.max(hoja.offsetHeight,1); estado = hoja.scrollTop <= 0 ? '' : 'no'; };
   const mover = (x, y, e) => {
     if (estado === 'no') return;
     const d = y - y0;
@@ -3467,14 +3720,14 @@ function arrastrarHoja(hoja, velo) {
     if (e.cancelable) e.preventDefault();
     dy = Math.max(0, d);
     hoja.style.transform = 'translate(-50%,' + dy + 'px)';
-    velo.style.opacity = String(Math.max(0, 1 - dy / Math.max(hoja.offsetHeight, 1)));
+    velo.style.opacity = String(Math.max(0, 1 - dy / altura));
   };
   const soltar = () => {
     if (estado !== 'arrastra') { estado = 'no'; return; }
     estado = 'no';
     const rapido = dy / Math.max(Date.now() - t0, 1) > 0.5;
     hoja.style.transition = ''; velo.style.transition = ''; hoja.style.transform = ''; velo.style.opacity = '';
-    if (dy > Math.min(140, hoja.offsetHeight * 0.3) || (dy > 40 && rapido)) cerrarHoja();   // si no, vuelve a su sitio
+    if (dy > Math.min(140, altura * 0.3) || (dy > 40 && rapido)) cerrarHoja();   // si no, vuelve a su sitio
   };
   hoja.addEventListener('touchstart', e => { if (e.touches.length!==1 || e.target.closest('button,input,textarea,select,a,label')) { estado='no'; return; } empezar(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
   hoja.addEventListener('touchmove', e => mover(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
@@ -3491,8 +3744,10 @@ function arrastrarHoja(hoja, velo) {
 }
 function pintarHoja() {
   const h = hojaActual(), el = $('hoja');
+  const tituloAnterior=el.querySelector('h2')?.textContent;
   el.innerHTML = '<div class="asa" aria-hidden="true"></div>' + h.html;
   const titulo = el.querySelector('h2'); if (titulo) { titulo.id = titulo.id || 'tituloHoja'; el.setAttribute('aria-labelledby',titulo.id); } else el.removeAttribute('aria-labelledby');
+  if(tituloAnterior&&titulo&&tituloAnterior!==titulo.textContent)uxMarca(titulo,'ux-sheet-step');
   if ($('hCancelar')) $('hCancelar').onclick = cerrarHoja;
   if (h.montar) h.montar();
   // Some sheets have their own cancel action; add a visible alternative only if absent.
@@ -3582,14 +3837,14 @@ function hojaMovimiento(id) {
   abrirHoja(() => ({
     html: `<h2>${gasto ? 'Cambiar gasto' : 'Cambiar ingreso extra'}</h2>
       <div class="tarjeta" style="margin-top:12px">
-        <input id="eImp" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(E.importe)}">
-        <input id="eDesc" class="texto campo" type="text" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="Descripción" value="${esc(E.desc)}">
+        <input id="eImp" aria-label="Importe del movimiento en euros" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(E.importe)}">
+        <input id="eDesc" aria-label="Concepto del movimiento" class="texto campo" type="text" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="Descripción" value="${esc(E.desc)}">
         ${gasto ? `<div class="etq">Categoría</div><div class="chips" id="eCats">${D.categorias.map(k =>
           `<button class="chip ${E.cat === k ? 'on' : ''}" data-v="${esc(k)}">${emojiCat(k)} ${esc(k)}</button>`).join('')}</div>` : ''}
         ${D.cuentas.length > 1 ? `<div class="etq">${gasto ? '¿Con qué has pagado?' : '¿Dónde te ha llegado?'}</div><div class="chips" id="eCtas">${D.cuentas.map(k =>
           `<button class="chip ${E.cuenta === k.id ? 'on' : ''}" data-v="${k.id}">${k.emoji} ${esc(k.nombre)}</button>`).join('')}</div>` : ''}
         <div class="etq">Fecha</div>
-        <input id="eFecha" class="texto campo" type="date" min="${min}" max="${fechaMax()}" value="${E.fecha}">${notaFecha()}
+        <input id="eFecha" aria-label="Fecha del movimiento" class="texto campo" type="date" min="${min}" max="${fechaMax()}" value="${E.fecha}">${notaFecha()}
         ${m.destino && m.destino !== 'banco' ? `<div class="nota" style="margin-top:8px">${esc(textoDestino(m))}. No se suma entero a ${D.periodo === 'mes' ? 'tu mes' : 'tu semana'}.</div>` : ''}
         ${esRepartido(m) ? `<div class="nota" style="margin-top:8px">${esc(textoDestino(m))}. No se resta entero de ${D.periodo === 'mes' ? 'tu mes' : 'tu semana'}.</div>` : ''}
         ${gasto && huchaLibre !== null ? `<div class="fila"><span>🐷 Pagar con la hucha<small>Tienes ${eur(huchaLibre)} para esto</small></span>
@@ -3677,8 +3932,9 @@ function datosCalendario() {
   const h = hoyIso(), hist = [], c = calcular(D, h, undefined, hist);
   const lim = {}, gasto = {};
   D.movimientos.forEach(m => { if (cuentaParaDia(m) && m.fecha <= h) gasto[m.fecha] = r2((gasto[m.fecha] || 0) + m.importe); });
+  const programados = D.movimientos.filter(m => esProgramado(m) && !m.hucha && !m.objetivo);
   hist.forEach(w => {
-    const prog = D.movimientos.filter(m => esProgramado(m) && !m.hucha && !m.objetivo && m.fecha >= w.ini && m.fecha <= w.fin).reduce((s, m) => s + m.importe, 0);
+    const prog = programados.filter(m => m.fecha >= w.ini && m.fecha <= w.fin).reduce((s, m) => s + m.importe, 0);
     const base = r2(Math.max(0, (w.total - w.arrastre - prog) / (diasEntre(w.ini, w.fin) + 1)));
     for (let f = w.ini; f <= w.fin && f <= h; f = masDias(f, 1)) if (f >= D.creado) lim[f] = base;
   });
@@ -3686,11 +3942,11 @@ function datosCalendario() {
   // Racha: días seguidos sin pasarte de tu € al día (los días sin gastar también cuentan). Hoy cuenta mientras no te pases.
   let run = 0, record = 0;
   for (let f = D.creado; f <= h; f = masDias(f, 1)) { const e = estado(f); if (e == null) continue; run = e === 'rojo' ? 0 : run + 1; record = Math.max(record, run); }
-  return { c, lim, gasto, estado, racha: run, record };
+  return { c, hist, lim, gasto, estado, racha: run, record };
 }
 // Lo que toca un día que aún no ha pasado (o hoy): gastos e ingresos fijos (con sus cambios) y los gastos con esa fecha
-function cosasDelDia(f) {
-  const h = hoyIso(), fijos = [];
+function cosasDelDia(f, indice, h = hoyIso()) {
+  const fijos = [];
   [['ingreso', D.ingresos], ['fijo', D.fijos]].forEach(([tipo, lista]) => lista.forEach(it => {
     if (!fechasDe(it, f, f).length || yaEnSaldo(D, f, it)) return;
     const c = D.cambios[clave(it, f)];
@@ -3702,7 +3958,7 @@ function cosasDelDia(f) {
     else estado = esAnual(it) ? 'Sale de lo que has apartado' : 'Se resta solo';
     fijos.push({ it, tipo, f, valor, estado, espera, no: !!(c && c.no), reparte: 0 });
   }));
-  const movs = D.movimientos.filter(m => m.fecha === f && m.tipo !== 'traspaso' && m.tipo !== 'apartar');
+  const movs = (indice ? (indice.get(f)||[]) : D.movimientos.filter(m => m.fecha === f)).filter(m => m.tipo !== 'traspaso' && m.tipo !== 'apartar');
   return { fijos, movs };
 }
 const DIAS_C = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -3710,7 +3966,7 @@ const textoDiaLV = f => { const h = hoyIso(); return f === h ? 'Hoy' : f === mas
 // Va justo: en negativo, o le queda menos de la cuarta parte de lo normal
 const vaJusto = (x, normal) => x < -0.004 || (normal > 0 && x < 0.25 * normal);
 // Las próximas n semanas (o meses), con todo lo que toca. Se calcula un año entero para saber lo que pasa «más adelante».
-function loQueViene(n) {
+function loQueViene(n, indice, cActual) {
   const h = hoyIso(), P = D.periodo, mes = P === 'mes';
   const primero = inicioPeriodo(D.creado, P), actual = inicioPeriodo(h, P) < primero ? primero : inicioPeriodo(h, P);
   const anio = mes ? 12 : 52;
@@ -3725,7 +3981,7 @@ function loQueViene(n) {
     const justo = i === 0 ? cifra < -0.004 : vaJusto(cifra, normal);
     const filas = [];
     for (let f = r.ini > h ? r.ini : h; f <= r.fin; f = masDias(f, 1)) {
-      const t = cosasDelDia(f);
+      const t = cosasDelDia(f, indice, h);
       t.fijos.forEach(x => filas.push({ f, x }));
       t.movs.filter(m => (m.tipo === 'gasto' || m.tipo === 'ingreso') && (m.fecha > h || esProgramado(m))).forEach(m => filas.push({ f, m }));
     }
@@ -3740,7 +3996,7 @@ function loQueViene(n) {
   });
   // 🎯 Cuándo completas cada objetivo
   objetivosVivos().forEach(o => {
-    const inf = infoObjetivo(o);
+    const inf = infoObjetivo(o, cActual);
     if (inf.hecho || !(o.meta > 0)) return;
     const f = o.modo === 'fecha' ? o.hasta : inf.cuando;
     if (f && f >= h) poner(f, { e: o.emoji || '🎯', b: esc(o.nombre) + ': ¡lo tendrás!', s: 'Hacia el ' + fechaLarga(f) + ' · ' + eur(o.meta) });
@@ -3750,14 +4006,12 @@ function loQueViene(n) {
 }
 // (05/11, decidido por Carles) Las semanas (o meses) que ya pasaron, de la más vieja a la más nueva: lo que tenías,
 // lo que gastaste, lo que te sobró (y adónde fue) o lo que te pasaste, y todo lo que pasó (gastos, ingresos y fijos).
-function loQuePaso() {
-  const h = hoyIso(), P = D.periodo;
-  const primero = inicioPeriodo(D.creado, P), actual = inicioPeriodo(h, P) < primero ? primero : inicioPeriodo(h, P);
-  const hist = []; calcular(D, h, undefined, hist);
-  return hist.filter(r => r.ini < actual).map(r => {
+function loQuePaso(pasado, n, indice, h) {
+  // Las cifras de todos los periodos ya están calculadas. Solo materializar filas visibles.
+  return pasado.slice(Math.max(0,pasado.length-n)).map(r => {
     const filas = [];
     for (let f = r.ini; f <= r.fin; f = masDias(f, 1)) {
-      const t = cosasDelDia(f);
+      const t = cosasDelDia(f, indice, h);
       t.fijos.forEach(x => filas.push({ f, x }));
       t.movs.filter(m => m.tipo === 'gasto' || m.tipo === 'ingreso').forEach(m => filas.push({ f, m }));
     }
@@ -3767,8 +4021,9 @@ function loQuePaso() {
 function vistaCalendario() {
   const h = hoyIso(), P = D.periodo, mes = P === 'mes', K = datosCalendario(), variasCtas = D.cuentas.length > 1;
   const base = mes ? 4 : 8;
-  const L = loQueViene(Math.min(mes ? 12 : 52, calVer || base));
-  const pasado = loQuePaso(), antes = pasado.slice(Math.max(0, pasado.length - calAntes));
+  const indice=indiceMovimientosDia(D.movimientos);
+  const L = loQueViene(Math.min(mes ? 12 : 52, calVer || base), indice, K.c);
+  const pasado=K.hist.filter(r=>r.ini<L.actual), antes=loQuePaso(pasado,calAntes,indice,h);
   const acciones = [];
   const titulo = p => p.i === 0 ? (mes ? 'Este mes' : 'Esta semana') : p.i === 1 ? (mes ? 'El mes que viene' : 'La semana que viene')
     : mes && DIA_MES === 1 ? mayus(MESES_L[+p.ini.slice(5, 7) - 1]) + (p.ini.slice(0, 4) !== h.slice(0, 4) ? ' ' + p.ini.slice(0, 4) : '')
@@ -3860,7 +4115,7 @@ function vistaCalendario() {
   };
 }
 // ⚠️ La semana (o el mes) que viene irás justo por lo que has programado: se avisa en Inicio la semana antes (una vez)
-function avisoJusto() {
+function avisoJusto(c) {
   const h = hoyIso(), P = D.periodo;
   const primero = inicioPeriodo(D.creado, P), act = inicioPeriodo(h, P) < primero ? primero : inicioPeriodo(h, P);
   const sig = siguientePeriodo(act, P), fin = finPeriodo(sig, P);
@@ -3868,7 +4123,7 @@ function avisoJusto() {
   const progs = D.movimientos.filter(m => esProgramado(m) && !m.hucha && !m.objetivo && m.fecha >= sig && m.fecha <= fin);
   if (!progs.length) return null;
   const r = calcular(D, h, sig), x = r2(r.queda - r.arrastre + Math.min(0, r.arrastre));   // como en el Calendario
-  return vaJusto(x, normalPeriodo(calcular(D))) ? { sig, fin, x, progs } : null;
+  return vaJusto(x, normalPeriodo(c || calcular(D))) ? { sig, fin, x, progs } : null;
 }
 // Programar un gasto (o cambiar uno programado): importe, qué es, categoría, cuenta y día. No se repite.
 function hojaProgramar(m, fecha) {
@@ -4115,20 +4370,21 @@ function vistaResumen() {
       if ($('rcAnt')) $('rcAnt').onclick = () => { if (rc.primero) return; resCat.off++; resSel = null; repintarCat(); };
       if ($('rcSig')) $('rcSig').onclick = () => { if (rc.actual) return; resCat.off--; resSel = null; repintarCat(); };
       // Tocar un trozo (o una fila de la lista): se resalta y sale en el centro; otra vez, se quita
-      const marcar = i => {
+      const marcar = (i,animar=true) => {
         resSel = resSel === i ? null : i;
         document.querySelectorAll('#rCatTarj .trozo').forEach(t => t.classList.toggle('apagado', resSel !== null && +t.dataset.i !== resSel));
         document.querySelectorAll('#rCatTarj .trozo').forEach(t => t.classList.toggle('on', +t.dataset.i === resSel));
         document.querySelectorAll('#rcLista li').forEach(li => { const sel = +li.dataset.i === resSel; li.classList.toggle('on', sel); li.querySelector('button').setAttribute('aria-pressed',String(sel)); });
         if ($('rcCentro')) { $('rcCentro').innerHTML = centro(); $('rcCentro').disabled = resSel === null; }
         detTodos = false; pintarDet();
+        if(animar){uxMarca($('rcCentro'),'ux-value-changed');uxMarca($('rcDetalle'),'ux-content-changed');}
       };
       const pintarDet = () => { if (!$('rcDetalle')) return; $('rcDetalle').innerHTML = detalle();
         if ($('rcMasDet')) $('rcMasDet').onclick = () => { detTodos = true; pintarDet(); }; };
       document.querySelectorAll('#rCatTarj .trozo').forEach(t => t.onclick = () => marcar(+t.dataset.i));
       document.querySelectorAll('#rcLista li').forEach(li => li.onclick = () => marcar(+li.dataset.i));
       if ($('rcCentro')) $('rcCentro').onclick = () => { if (resSel !== null) marcar(resSel); };
-      if (resSel !== null) { const i = resSel; resSel = null; marcar(i); }
+      if (resSel !== null) { const i = resSel; resSel = null; marcar(i,false); }
     }
   };
 }
@@ -5089,6 +5345,23 @@ function tocaCopia() {
   if (D.copiaCallada && D.copiaCallada > h) return false;
   return diasDesde(base) >= DIAS_AVISO_COPIA;
 }
+function montarPersistencia(boton) {
+  const estado=$('jPersistenciaEstado'), storage=navigator.storage;
+  const mostrar=concedida=>{
+    if(!boton.isConnected)return;
+    boton.disabled=concedida;
+    boton.textContent=concedida?'Almacenamiento persistente concedido':'Proteger almacenamiento local';
+    estado.textContent=concedida?'El navegador ha concedido la persistencia. Conserva una copia externa.':'El navegador todavía no ha concedido la persistencia. Conserva una copia externa.';
+  };
+  let solicitando=false;
+  storage.persisted().then(concedida=>{if(!solicitando)mostrar(concedida);}).catch(()=>{});
+  boton.onclick=async()=>{
+    if(solicitando)return;
+    solicitando=true;boton.disabled=true;
+    try{mostrar(await storage.persist());}catch(_){if(boton.isConnected){boton.disabled=false;estado.textContent='No se ha podido solicitar la persistencia. Sigue haciendo copias de seguridad.';}}
+    finally{solicitando=false;}
+  };
+}
 async function hacerCopia() {
   const h = hoyIso();
   const texto = JSON.stringify({ app: 'presu', copia: 1, fecha: new Date().toISOString(), datos: D }, null, 1);
@@ -5168,17 +5441,17 @@ function aporteEsta(o, c) {
 }
 const unidad = P => P === 'mes' ? 'al mes' : 'a la semana';
 // Lo que llevabas en un objetivo antes de este periodo (para que un cambio empiece aquí sin tocar lo de antes)
-function accAntes(o, act) {
+function accAntes(o, act, c) {
   const P = D.periodo, prev = periodoAnterior(act, P);
   if (prev < inicioPeriodo(D.creado, P)) return r2(o.inicial || 0);
-  const v = (calcular(D, hoyIso(), act).objAccIni || {})[o.id];   // (incluye lo que sobró la semana pasada, si va a tus objetivos)
+  const v = ((c && c.ini===act ? c : calcular(D, hoyIso(), act)).objAccIni || {})[o.id];   // (incluye lo que sobró la semana pasada, si va a tus objetivos)
   return r2(v == null ? o.inicial || 0 : v);
 }
 // Cuánto llevas, lo que apartas ahora y cuándo lo tendrás
 function infoObjetivo(o, c) {
   c = c || calcular(D);
   const P = D.periodo, act = inicioPeriodo(hoyIso(), P), lleva = r2((c.objAcc || {})[o.id] ?? (o.inicial || 0));
-  const antes = accAntes(o, act), ahora = r2(lleva - antes), proximo = aporteObjetivo(o, siguientePeriodo(act, P), P, lleva);
+  const antes = accAntes(o, act, c), ahora = r2(lleva - antes), proximo = aporteObjetivo(o, siguientePeriodo(act, P), P, lleva);
   const hecho = o.meta > 0 && lleva >= o.meta - 0.004;
   let cuando = null;
   if (o.meta > 0 && !hecho) {
@@ -5589,7 +5862,7 @@ function vistaAjustes() {
         ${grupo(['ingresos', 'fijos', 'ahorros', 'objetivos', 'cuentas', 'categorias'])}
         <div class="sec-tit">Tú</div>
         <div class="tarjeta aj-rapido">
-          <div class="ajuste-fila"><span>🙂 Tu nombre</span><input id="jNombre" type="text" maxlength="30" value="${esc(D.nombre)}" enterkeyhint="done"></div>
+          <div class="ajuste-fila"><span>🙂 Tu nombre</span><input id="jNombre" aria-label="Tu nombre" type="text" maxlength="30" value="${esc(D.nombre)}" enterkeyhint="done"></div>
           <div class="etq">🎨 Apariencia</div>
           ${seg('jTema', [['auto', 'Automático'], ['claro', '☀️ Claro'], ['oscuro', '🌙 Oscuro']], temaActual())}
         </div>
@@ -5604,6 +5877,8 @@ function vistaAjustes() {
           <div class="ult-copia ${copiaVieja() ? 'vieja' : ''}">${copiaVieja() ? '⚠️' : '✓'} ${textoUltimaCopia()}</div>
           <button class="boton" id="jCopia">💾 Hacer una copia</button>
           <button class="boton contorno" id="jRecuperar" style="margin-top:12px">📂 Recuperar una copia</button>
+          ${navigator.storage?.persisted&&navigator.storage?.persist ? `<button class="boton contorno" id="jPersistencia" style="margin-top:12px">Proteger almacenamiento local</button>
+          <p class="nota" id="jPersistenciaEstado" role="status">Solicita al navegador que reduzca el riesgo de borrado automático. No sustituye una copia de seguridad.</p>` : ''}
           <button class="boton contorno" id="jExcel" style="margin-top:12px">📊 Descargar en Excel</button>
           <p class="nota" style="margin:8px 2px 0;text-align:center">Todos tus movimientos en una tabla para verlos en Excel o Numbers. No sirve para recuperar tus datos: para eso, la copia.</p>
         </div>
@@ -5613,7 +5888,7 @@ function vistaAjustes() {
         ${CONTADOR ? '<p class="nota" style="margin:4px 6px 0;text-align:center">📊 Solo contamos cuántas veces se abre Pre$u, nunca lo que apuntas.</p>' : ''}`,
       montar() {
         $('bVolver').onclick = () => irA(vistaAntesAjustes);
-        document.querySelectorAll('.menu-aj .mov').forEach(el => el.onclick = () => irAjuste(el.dataset.s));
+        document.querySelectorAll('.menu-aj .mov').forEach(el => {el.onclick = () => irAjuste(el.dataset.s);activarFila(el);});
         montarAj();
         $('bBorrar').onclick = () => {
           if (!confirm('¿Seguro? Se borrará todo lo que tienes en Pre$u y volverás a empezar.' + (D.ultimaCopia ? '' : '\nNo has hecho ninguna copia: no se podrá recuperar.'))) return;
@@ -5627,7 +5902,7 @@ function vistaAjustes() {
 
   // ----- Cada apartado -----
   const cuerpo = {
-    perfil: `<div class="tarjeta"><div class="ajuste-fila"><span>🙂 Tu nombre</span><input id="jNombre" type="text" maxlength="30" value="${esc(D.nombre)}" enterkeyhint="done"></div></div>
+    perfil: `<div class="tarjeta"><div class="ajuste-fila"><span>🙂 Tu nombre</span><input id="jNombre" aria-label="Tu nombre" type="text" maxlength="30" value="${esc(D.nombre)}" enterkeyhint="done"></div></div>
       <div class="tarjeta">
         <div class="etq">¿Cómo quieres ver tu dinero?</div>
         ${seg('jPeriodo', [['semana', 'Por semanas'], ['mes', 'Por meses']], D.periodo)}
@@ -5682,6 +5957,7 @@ function vistaAjustes() {
       si('jCopia', el => el.onclick = hacerCopia);
       si('jExcel', el => el.onclick = exportarExcel);
       si('jRecuperar', el => el.onclick = elegirCopia);
+      si('jPersistencia', montarPersistencia);
       si('jPeriodo', () => segmento('jPeriodo', v => { if (v !== D.periodo) cambiarPeriodo(v); }));
       si('jSobra', () => segmento('jSobra', v => {
         if (v === D.sobrante) return;
@@ -6446,7 +6722,9 @@ function pgJugada(i, r, c) {
 
 // Para que se pueda instalar y abra sin internet (solo funciona en un servidor, como GitHub Pages o el simulador)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const yaControlada=!!navigator.serviceWorker.controller;
+  if(yaControlada)navigator.serviceWorker.addEventListener('controllerchange',()=>aviso('Actualización lista. Abre Pre$u de nuevo cuando acabes.'));
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(() => {}));
 }
 </script>
 <script src="assets/vendor/motion-mini.js" defer></script>

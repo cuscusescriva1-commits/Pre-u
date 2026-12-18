@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 .impeccable/
 .DS_Store
+audit-results/

@@ -75,6 +75,35 @@ function smoke(){
   check('deshacer quita únicamente movimiento intacto y persiste saldo',()=>{reset();D.movimientos.push(muestra);guardarDatos();const estado=JSON.stringify(D);return deshacerMovimientoReciente('g1',estado)&&D.movimientos.length===0&&calcular(D).queda===200&&leer('presu').movimientos.length===0});
   check('deshacer no altera un estado posterior',()=>{reset();D.movimientos.push(muestra);guardarDatos();const estado=JSON.stringify(D);D.movimientos.push({...muestra,id:'g2'});guardarDatos();return !deshacerMovimientoReciente('g1',estado)&&D.movimientos.length===2});
   check('deshacer no pisa cambios de otra pestaña',()=>{reset();D.movimientos.push(muestra);guardarDatos();const estado=JSON.stringify(D);localStorage.setItem('presu',JSON.stringify({...D,nombre:'Otra sesión'}));return !deshacerMovimientoReciente('g1',estado)&&D.movimientos.length===1&&leer('presu').nombre==='Otra sesión'});
+  check('índice por periodo conserva las filas y el orden exacto con días de cobro 27/31',()=>{
+    for(const P of ['semana','mes'])for(const diaMes of [1,27,31]){
+      reset();D.periodo=P;D.diaMes=diaMes;D.creado='2024-01-15';fijarDiaMes(D);
+      const primero=inicioPeriodo(D.creado,P), ultimo=finPeriodo(inicioPeriodo('2026-03-02',P),P);
+      D.movimientos=Array.from({length:650},(_,i)=>({id:'m'+i,fecha:masDias(D.creado,(i*47)%800),tipo:'gasto',importe:1}));
+      D.movimientos.push({id:'raro',fecha:'2024-02-31',tipo:'gasto',importe:2});
+      const index=indiceMovimientosPeriodo(D.movimientos,P,primero,ultimo);if(!index)return false;
+      for(let p=primero;p<=ultimo;p=siguientePeriodo(p,P)){
+        const original=D.movimientos.filter(x=>x.fecha>=p&&x.fecha<=finPeriodo(p,P));
+        if(JSON.stringify(original)!==JSON.stringify(index.get(p)||[]))return false;
+      }
+    }return true;
+  });
+  check('últimos tres movimientos coinciden con la ordenación original, también en empates',()=>{
+    reset();const tipos=['gasto','ingreso','traspaso','apartar'];
+    const ms=Array.from({length:340},(_,i)=>({id:'m'+i,fecha:masDias(h,i%5-3),tipo:tipos[i%4],ts:i%7,sinCuenta:i%11===0}));
+    const original=ms.filter(m=>m.fecha<=h&&!m.sinCuenta&&['gasto','ingreso','traspaso'].includes(m.tipo)).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0)).slice(0,3);
+    return JSON.stringify(ultimosMovimientos(ms,h))===JSON.stringify(original);
+  });
+  check('filtro vacío evita calcular texto; búsqueda mantiene tildes y términos',()=>{
+    reset();let n=0;const texto=()=>{n++;return 'cafe super 12,50 €'};
+    return coincideMovimiento({tipo:'gasto'},{q:'   ',tipo:'',cuenta:''},[],texto)&&n===0&&coincideMovimiento({tipo:'gasto'},{q:'Café súper',tipo:'',cuenta:''},terminosBusqueda('Café súper'),texto)&&n===1;
+  });
+  check('calendario construye solo historial solicitado y reutiliza cifras',()=>{
+    reset();D.creado=masDias(h,-400);D.movimientos=Array.from({length:100},(_,i)=>({id:'m'+i,fecha:masDias(h,-i-1),tipo:'gasto',importe:1,desc:'Ejemplo',cat:'Comida',cuenta:'a'}));
+    const k=datosCalendario(),actual=inicioPeriodo(h,D.periodo),pasado=k.hist.filter(r=>r.ini<actual),indice=indiceMovimientosDia(D.movimientos);
+    const cero=loQuePaso(pasado,0,indice,h),ocho=loQuePaso(pasado,8,indice,h);
+    return pasado.length>8&&cero.length===0&&ocho.length===8&&ocho[7].ini===pasado[pasado.length-1].ini&&ocho[7].filas.length>0;
+  });
   return results;
 }
 const results = new Function('document','window','localStorage','navigator','location','setTimeout','clearTimeout',script+'\nreturn ('+smoke.toString()+')();')(document,window,localStorage,{userAgent:'iPhone',onLine:false},{hostname:'localhost',protocol:'file:'},()=>0,()=>{});
