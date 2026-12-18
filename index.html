@@ -727,6 +727,28 @@ select:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
 @media(max-width:374px){.hero{padding:16px}.mov{gap:8px}.mov .ico{width:32px;height:32px;font-size:17px}.mov .cant{font-size:14px}.mov-nuevo{padding:8px}.cab h1{font-size:25px}.barra button{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.inicio-accion svg{transition:none!important}}
 
+/* Pre$u 2.2 · Interacciones y simulador (diseño propio, sin redes). */
+:root{--ux-ease:cubic-bezier(.22,1,.36,1);--ux-fast:120ms;--ux-confirm:#7ef0c0}
+.simular-acceso{display:flex;width:100%;align-items:center;text-align:left;gap:12px;padding:12px 16px;min-height:64px;border:1px solid var(--panel-borde);border-radius:var(--radio-panel);background:var(--card);color:var(--txt);margin:0 0 12px;transition:background var(--ux-fast) var(--ux-ease)}
+.simular-acceso:active{background:var(--campo)}
+.simular-ico{display:grid;place-items:center;flex:none;width:40px;height:40px;background:var(--panel-destacado);color:var(--tinta-destacada);border-radius:12px}
+.simular-acceso svg,.simular-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.simular-acceso .txt{flex:1;min-width:0}.simular-acceso .txt b{display:block;font-size:16px}.simular-acceso .txt small{display:block;color:var(--sub);font-size:13px;line-height:1.4;margin-top:3px}
+.simular-acceso>svg{width:16px;height:20px;flex-shrink:0;color:var(--sub)}
+.simulador{display:grid;gap:12px}.simulador label{font-size:14px;font-weight:650}.simulador input{font-size:36px;font-variant-numeric:tabular-nums;min-height:64px;border-radius:var(--radio-control);background:var(--card)}
+.sim-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sim-presets button{min-height:44px;font-size:16px}.sim-presets button[aria-pressed="true"]{background:var(--panel-destacado);color:var(--tinta-destacada);box-shadow:inset 0 0 0 1px var(--borde-destacado);font-weight:700}
+.sim-resultado{border:1px solid var(--borde-destacado);background:var(--panel-destacado);border-radius:var(--radio-panel);padding:16px;color:var(--tinta-destacada);min-height:130px}
+.sim-resultado span{display:block;font-size:14px;font-weight:650}.sim-resultado strong{display:block;font-size:clamp(28px,9vw,40px);font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere;margin:4px 0 8px}
+.sim-resultado strong.neg{color:var(--rojo)}.sim-resultado p{margin:0;color:var(--sub);font-size:14px;line-height:1.45}
+.sim-resultado .sim-actual{border-top:1px solid var(--borde-destacado);margin-top:12px;padding-top:10px;font-size:13px}
+#deshacer{bottom:calc(86px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 24px);gap:8px;border-radius:20px;padding:8px 8px 8px 12px}
+#deshacer:not(.ver){visibility:hidden}#deshacer.ver{visibility:visible}
+#deshacer[hidden]{display:none}#deshacer span{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#deshacer button{min-height:44px;padding:10px 12px}#deshacer .ux-confirm{flex:none;color:var(--ux-confirm);width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#deshacer .ux-confirm path{stroke-dasharray:20;stroke-dashoffset:0}
+#deshacer.ver .ux-confirm path{animation:ux-tick 250ms var(--ux-ease) both}
+@keyframes ux-tick{from{stroke-dashoffset:20}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.simular-acceso,#deshacer,#deshacer .ux-confirm path{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -1971,6 +1993,12 @@ function barra() {
   return `<nav class="barra" aria-label="Navegación principal">${[['inicio', 'Inicio'], ['movimientos', 'Movimientos'], ['calendario', 'Calendario'], ['resumen', 'Resumen']].map(([v, t]) =>
     `<button type="button" data-v="${v}" ${vista === v ? 'aria-current="page"' : ''} class="${vista === v ? 'on' : ''}">${ICONOS[v]}<span>${t}</span></button>`).join('')}</nav>`;
 }
+// Motion mini vendored locally; the app remains usable if animation is unavailable.
+function animarUX(elemento, valores, duracion = .22) {
+  if (!elemento || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try { if (window.PresuMotion && typeof window.PresuMotion.animate === 'function')
+    window.PresuMotion.animate(elemento, valores, {duration:duracion,ease:[.22,1,.36,1]}); } catch (_) {}
+}
 function mostrarEntrada(abrir, enfocar = false) {
   entradaAbierta = abrir;
   if (vista !== 'inicio') irA('inicio');
@@ -1985,6 +2013,7 @@ function mostrarEntrada(abrir, enfocar = false) {
   const cat = panel.querySelector('#aCats .cat-t.on'), cats = $('aCats');
   if (cat && cats) cats.scrollLeft = Math.max(0, cat.offsetLeft - cats.clientWidth/2 + cat.offsetWidth/2);
   panel.scrollIntoView({block:'start',behavior:'auto'});
+  animarUX(panel,{opacity:[.72,1],transform:['translateY(6px)','translateY(0px)']});
 }
 const botonAjustes = `<button class="atras" id="bAjustes" aria-label="Ajustes">${ICONOS.ajustes}</button>`;
 
@@ -2145,10 +2174,12 @@ function vistaInicio() {
       <p class="prev-gasto" id="iPrevGasto" aria-live="polite"></p>
       ${gasto && !F.hucha ? '<button class="boton contorno" id="bDividir">👥 Dividir o apuntar deuda</button>' : ''}
     </div>
+    <button class="simular-acceso" id="iSimular" type="button"><span class="simular-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 3h2m4 0h2"/></svg></span><span class="txt"><b>Simular una compra</b><small>Comprueba cómo afectaría a tu presupuesto</small></span><svg viewBox="0 0 18 24" aria-hidden="true"><path d="m6 6 6 6-6 6"/></svg></button>
     <div class="inicio-metricas">
       <div class="tarjeta inicio-metrica"><span>Disponible por día</span><b>${eur(Math.max(0,c.queda) / diasRestantes)}</b><small>${diasRestantes} ${diasRestantes===1?'día restante':'días restantes'}</small></div>
       <div class="tarjeta inicio-metrica"><span>Próximo cobro previsto</span><b>${diasCobro===null?'Sin fecha':diasCobro===1?'Mañana':diasCobro+' días'}</b><small>${proximoCobro?fechaCorta(proximoCobro):'No hay cobros programados'}</small></div>
     </div>
+
 
     ${tarjetaVuelta}${pregunta}
     ${D.applePay ? `<div class="tarjeta applepay"><div class="ico" style="font-size:24px">📲</div>
@@ -2181,6 +2212,7 @@ function vistaInicio() {
       if ($('bApplePay')) $('bApplePay').onclick = traerApplePay;
       $('iApuntar').onclick = () => mostrarEntrada(!entradaAbierta, !entradaAbierta);
       $('aCerrar').onclick = () => mostrarEntrada(false);
+      $('iSimular').onclick = hojaSimularCompra;
       if ($('iRecientes')) $('iRecientes').onclick = () => { movIni = null; movFiltro = { q: '', tipo: '', cuenta: '' }; irA('movimientos'); };
       document.querySelectorAll('.inicio-recientes .mov').forEach(el => { el.onclick = () => hojaMovimiento(el.dataset.id); activarFila(el); });
       const actualizarPrev = () => {
@@ -2227,11 +2259,8 @@ function vistaInicio() {
       document.querySelectorAll('#aCuentas .chip').forEach(b => b.onclick = () => { F.cuenta = b.dataset.v; pintarApp(); });
       // ↻ Repetir: vuelve a apuntar el último gasto igual (hoy), con «Deshacer» por si te equivocas
       if ($('aRepetir')) $('aRepetir').onclick = () => {
-        const n = D.movimientos.length;
         F = Object.assign(formVacio('gasto'), { importe: fmtImporte(ultimo.importe), desc: ultimo.desc, cat: ultimo.cat || 'Otros', cuenta: cuentaApp(ultimo.cuenta) });
         guardarMovimiento();
-        if (D.movimientos.length > n) { const m = D.movimientos[D.movimientos.length - 1];
-          avisoDeshacer('Apuntado otra vez: ' + m.desc + ' · ' + eur(m.importe), () => { D.movimientos = D.movimientos.filter(x => x.id !== m.id); guardarDatos(); pintarApp(); aviso('Deshecho'); }); }
       };
       document.querySelectorAll('#aAtajos .chip[data-i]').forEach(b => b.onclick = () => {
         const m = atajos[+b.dataset.i]; F.desc = m.desc; F.cat = m.cat || ''; F.cuenta = cuentaApp(m.cuenta);
@@ -2292,6 +2321,43 @@ function vistaInicio() {
         alGuardar: () => { F = formVacio('gasto'); entradaAbierta = false; } });
     }
   };
+}
+
+// Estimación de una compra normal hoy; no toca D ni el almacenamiento.
+function impactoCompra(saldo, importe, dias) {
+  const n = num(importe);
+  if (!Number.isFinite(n) || r2(n) <= 0 || !Number.isSafeInteger(Math.round(n*100))) return null;
+  const queda = r2(saldo - r2(n));
+  return {queda, diario:r2(Math.max(0,queda)/Math.max(1,dias))};
+}
+function hojaSimularCompra() {
+  const c = calcular(D), dias=Math.max(1,Math.round((aUTC(c.fin)-aUTC(hoyIso()))/864e5)+1);
+  const periodo=D.periodo === 'mes' ? 'este mes' : 'esta semana';
+  abrirHoja(() => ({
+    html: `<h2>Simular una compra</h2><p class="ayuda">Prueba un gasto normal de hoy. No se apunta nada ni se cambia tu saldo.</p>
+    <div class="simulador">
+      <label for="simImporte">¿Cuánto cuesta?</label>
+      <input id="simImporte" class="importe" type="text" inputmode="decimal" autocomplete="off" placeholder="0 €" enterkeyhint="done">
+      <div class="sim-presets">${[10,25,50].map(n=>`<button class="chip" type="button" data-importe="${n}" aria-pressed="false">${eur(n)}</button>`).join('')}</div>
+      <div class="sim-resultado" id="simResultado" role="status" aria-atomic="true">
+        <span id="simEtiqueta">Te quedarían ${periodo}</span><strong id="simSaldo">—</strong>
+        <p id="simDiario">Introduce un importe para ver el efecto.</p><p class="sim-actual">Disponible ahora: <b>${eur(c.queda)}</b></p>
+      </div>
+      <button class="boton sec" id="hCancelar" type="button">Listo</button>
+    </div>`,
+    montar() {
+      const campo=$('simImporte'), etiqueta=$('simEtiqueta'), saldo=$('simSaldo'), diario=$('simDiario');
+      const actualizar=()=>{
+        const x=impactoCompra(c.queda,campo.value,dias);
+        document.querySelectorAll('.sim-presets button').forEach(b=>b.setAttribute('aria-pressed',String(!!x && num(campo.value)===+b.dataset.importe)));
+        etiqueta.textContent=x && x.queda<0 ? 'Te faltarían '+periodo : 'Te quedarían '+periodo;
+        saldo.textContent=x ? eur(Math.abs(x.queda)) : '—'; saldo.classList.toggle('neg',!!x&&x.queda<0);
+        diario.textContent=x ? x.queda<0 ? 'La compra superaría tu presupuesto disponible.' : eur(x.diario)+' al día durante '+dias+(dias===1?' día restante.':' días restantes.') : campo.value ? 'Introduce un importe mayor que cero.' : 'Introduce un importe para ver el efecto.';
+      };
+      campo.oninput=actualizar;
+      document.querySelectorAll('.sim-presets button').forEach(b=>b.onclick=()=>{campo.value=b.dataset.importe;actualizar();animarUX($('simResultado'),{opacity:[.72,1]},.18);});
+    }
+  }));
 }
 
 // Debajo de «Te queda»: qué pasa con lo que no gastes (recordarlo ayuda a no gastar hasta el último euro; idea del 24/10)
@@ -2498,10 +2564,13 @@ function guardarMovimiento() {
   guardarDatos();
   if (document.activeElement) document.activeElement.blur();
   const o = m.obj && (D.objetivos || []).find(x => x.id === m.obj);
-  aviso(m.hucha ? 'Pagado con la hucha 🐷' : m.repartirHasta ? 'Repartido en ' + F.repartirN + (D.periodo === 'mes' ? ' meses' : ' semanas') + ' ✓' : gasto ? 'Gasto apuntado ✓' : m.destino === 'hucha' ? 'Guardado en la hucha 🐷'
-    : m.destino === 'objetivo' ? 'Sumado a «' + (o ? o.nombre : 'tu objetivo') + '» 🎯' : m.destino === 'repartir' ? 'Repartido hasta el ' + fechaLarga(m.hasta) + ' ✓' : 'Ingreso apuntado ✓');
+  const texto=m.hucha ? 'Pagado con la hucha 🐷' : m.repartirHasta ? 'Repartido en ' + F.repartirN + (D.periodo === 'mes' ? ' meses' : ' semanas') + ' ✓' : gasto ? 'Gasto apuntado ✓' : m.destino === 'hucha' ? 'Guardado en la hucha 🐷'
+    : m.destino === 'objetivo' ? 'Sumado a «' + (o ? o.nombre : 'tu objetivo') + '» 🎯' : m.destino === 'repartir' ? 'Repartido hasta el ' + fechaLarga(m.hasta) + ' ✓' : 'Ingreso apuntado ✓';
+  // Solo movimientos normales, sin operaciones colaterales (reparto, hucha, descuadre, objetivos).
+  const reversible = !m.hucha && !m.repartirHasta && !m.destino && !F.descuadreVisto && !F.fondosVisto;
   F = formVacio(F.tipo); entradaAbierta = false;
   pintarApp(); window.scrollTo(0,0);
+  if (reversible) confirmarMovimiento(m,texto); else aviso(texto);
 }
 
 function hojaEraDescuadre(imp, dq) {
@@ -4610,15 +4679,35 @@ function hojaDeudas() {
     };
   });
 }
-// Aviso con botón «Deshacer» (5 segundos)
+// Deshacer un movimiento normal únicamente si no ha cambiado el estado guardado.
+// No se restaura una copia anterior que podría borrar otras operaciones.
+function deshacerMovimientoReciente(id, estado) {
+  if (JSON.stringify(D)!==estado || JSON.stringify(leer('presu'))!==estado || !D.movimientos.some(x=>x.id===id)) return false;
+  D.movimientos = D.movimientos.filter(x=>x.id!==id);
+  guardarDatos();
+  return true;
+}
+function confirmarMovimiento(m, texto) {
+  const estado=JSON.stringify(D);
+  avisoDeshacer(texto.replace(/ ✓$/,'')+' · '+eur(m.importe),()=>{
+    if (!deshacerMovimientoReciente(m.id,estado)) { aviso('El estado ha cambiado. Revisa el movimiento en el historial.'); return; }
+    pintarApp(); const destino=$('iApuntar')||document.querySelector('.barra button[aria-current]'); if(destino) destino.focus({preventScroll:true}); aviso('Movimiento deshecho');
+  });
+}
+// Aviso de confirmación con Deshacer durante 8 segundos (pausa al enfocarlo).
 let tDeshacer = null;
 function avisoDeshacer(t, fn) {
   let el = $('deshacer');
   if (!el) { el = document.createElement('div'); el.id = 'deshacer'; document.body.appendChild(el); }
-  el.innerHTML = `<span>${esc(t)}</span><button>Deshacer</button>`;
+  clearTimeout(tDeshacer);
+  el.hidden=false; el.innerHTML = `<svg class="ux-confirm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg><span role="status" aria-live="polite">${esc(t)}</span><button type="button">Deshacer</button>`;
   el.classList.add('ver');
-  el.querySelector('button').onclick = () => { el.classList.remove('ver'); clearTimeout(tDeshacer); fn(); };
-  clearTimeout(tDeshacer); tDeshacer = setTimeout(() => el.classList.remove('ver'), 5000);
+  const ocultar=()=>{el.classList.remove('ver');el.hidden=true;clearTimeout(tDeshacer);};
+  const correr=()=>{clearTimeout(tDeshacer);tDeshacer=setTimeout(ocultar,8000);};
+  el.onfocusin=()=>clearTimeout(tDeshacer);el.onfocusout=correr;
+  el.querySelector('button').onclick = () => { ocultar(); fn(); };
+  correr();
+  animarUX(el.querySelector('.ux-confirm'),{opacity:[0,1],transform:['scale(.8)','scale(1)']},.24);
 }
 
 // Apuntar una deuda. Primero: ¿qué ha pasado? (he pagado por más gente · alguien me debe · yo debo)
@@ -6360,5 +6449,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 </script>
+<script src="assets/vendor/motion-mini.js" defer></script>
 </body>
 </html>

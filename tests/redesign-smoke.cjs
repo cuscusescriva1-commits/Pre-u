@@ -52,9 +52,9 @@ function smoke(){
   });
   check('guardar movimiento real con DOM simulado',()=>{
     reset();entradaAbierta=true;F={...F,importe:'12,50',desc:'Café ficticio',cat:'Comida'};
-    const pintarAntes=pintarApp,avisoAntes=aviso,scrollAntes=window.scrollTo;
-    try{pintarApp=()=>{};aviso=()=>{};window.scrollTo=()=>{};guardarMovimiento();return D.movimientos.length===1&&D.movimientos[0].importe===12.5&&calcular(D).queda===187.5&&!entradaAbierta&&!F.importe&&leer('presu').movimientos.length===1;}
-    finally{pintarApp=pintarAntes;aviso=avisoAntes;window.scrollTo=scrollAntes;}
+    const pintarAntes=pintarApp,avisoAntes=aviso,scrollAntes=window.scrollTo,confirmarAntes=confirmarMovimiento;
+    try{pintarApp=()=>{};aviso=()=>{};confirmarMovimiento=()=>{};window.scrollTo=()=>{};guardarMovimiento();return D.movimientos.length===1&&D.movimientos[0].importe===12.5&&calcular(D).queda===187.5&&!entradaAbierta&&!F.importe&&leer('presu').movimientos.length===1;}
+    finally{pintarApp=pintarAntes;aviso=avisoAntes;confirmarMovimiento=confirmarAntes;window.scrollTo=scrollAntes;}
   });
   check('error de importe no crea movimientos ni cierra borrador',()=>{
     reset();entradaAbierta=true;F.importe='0';const original=document.getElementById, error={hidden:true}, input={focus(){},setAttribute(){}};
@@ -69,6 +69,12 @@ function smoke(){
   check('analítica arriba y selección accesible',()=>{reset();D.movimientos.push(muestra);resSel=null;const html=vistaResumen().html;return html.indexOf('id="rCatTarj"')<html.indexOf('Deberías tener')&&html.includes('class="cat-eleccion" aria-pressed="false"')&&html.includes('Mostrar gasto total')&&html.includes(eur(2.5))});
   check('sin fuga de datos al abrir/cerrar visualizaciones',()=>{reset();const antes=JSON.stringify(D);vistaInicio();vistaMovimientos();vistaResumen();vistaCalendario();vistaAjustes();return JSON.stringify(D)===antes});
 
+  check('simulador usa saldo y céntimos sin guardar',()=>{reset();guardarDatos();const a=JSON.stringify(D),x=impactoCompra(200,'12,50',3);return x.queda===187.5&&x.diario===62.5&&JSON.stringify(D)===a&&JSON.stringify(leer('presu'))===a});
+  check('simulador déficit, cero y valor inválido',()=>{return impactoCompra(10,'20',3).queda===-10&&impactoCompra(10,'10',1).diario===0&&impactoCompra(10,'0',3)===null&&impactoCompra(10,'',3)===null});
+  check('simulador accesible desde inicio',()=>{reset();return vistaInicio().html.includes('id="iSimular"')});
+  check('deshacer quita únicamente movimiento intacto y persiste saldo',()=>{reset();D.movimientos.push(muestra);guardarDatos();const estado=JSON.stringify(D);return deshacerMovimientoReciente('g1',estado)&&D.movimientos.length===0&&calcular(D).queda===200&&leer('presu').movimientos.length===0});
+  check('deshacer no altera un estado posterior',()=>{reset();D.movimientos.push(muestra);guardarDatos();const estado=JSON.stringify(D);D.movimientos.push({...muestra,id:'g2'});guardarDatos();return !deshacerMovimientoReciente('g1',estado)&&D.movimientos.length===2});
+  check('deshacer no pisa cambios de otra pestaña',()=>{reset();D.movimientos.push(muestra);guardarDatos();const estado=JSON.stringify(D);localStorage.setItem('presu',JSON.stringify({...D,nombre:'Otra sesión'}));return !deshacerMovimientoReciente('g1',estado)&&D.movimientos.length===1&&leer('presu').nombre==='Otra sesión'});
   return results;
 }
 const results = new Function('document','window','localStorage','navigator','location','setTimeout','clearTimeout',script+'\nreturn ('+smoke.toString()+')();')(document,window,localStorage,{userAgent:'iPhone',onLine:false},{hostname:'localhost',protocol:'file:'},()=>0,()=>{});

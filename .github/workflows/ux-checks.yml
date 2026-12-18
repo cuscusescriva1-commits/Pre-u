@@ -1,0 +1,23 @@
+name: UX checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    # Standard public-repository runner only; no paid or larger runners.
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run motion:vendor
+      - run: git diff --exit-code -- assets/vendor
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
