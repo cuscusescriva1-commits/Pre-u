@@ -210,3 +210,35 @@ test('persistencia local solo bajo petición y sin cambiar los datos financieros
   expect(await estado(page)).toBe(antes);
   expect(errores).toEqual([]);
 });
+
+test('reparación del reparto antiguo, ida y vuelta semanal/mensual y persistencia',async ({page})=>{
+  const errores=[];
+  page.on('pageerror',e=>errores.push(e.message));
+  page.on('dialog',d=>d.accept());
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00+01:00'));
+  const d={...fixture(),creado:'2026-10-19',inicial:null,gastarHasta:'2027-06-30',
+    repartoAhorro:[{desde:'2026-10-19',ultimo:'2027-07-26',n:41,total:370}],
+    movimientos:[{id:'m1',tipo:'gasto',importe:5,fecha:'2026-12-15',cuenta:'a',desc:'Ejemplo',cat:'Comida'}],
+    arregloBorrados:true,arregloUsos:true,cuadrado:'2026-12-18',ultimaCopia:'2026-12-18'};
+  await page.addInitScript(d=>{if(!localStorage.getItem('presu'))localStorage.setItem('presu',JSON.stringify(d));},d);
+  await page.goto('/');
+  const hero=page.locator('.hero .grande');
+  await expect(hero).toContainText('85');
+  let datos=JSON.parse(await estado(page));
+  expect(datos.repartoAhorro[0]).toEqual({desde:'2026-10-19',ultimo:'2027-06-28',n:37,total:370});
+  expect(datos.movimientos).toEqual(d.movimientos);
+  const reparados=datos.repartoAhorro;
+  await page.locator('#bAjustes').click();
+  await page.locator('#jPeriodo button[data-v=mes]').click();
+  expect(JSON.parse(await estado(page)).periodo).toBe('mes');
+  await page.reload();
+  await page.locator('#bAjustes').click();
+  await page.locator('#jPeriodo button[data-v=semana]').click();
+  await page.locator('#bVolver').click();
+  await expect(hero).toContainText('85');
+  datos=JSON.parse(await estado(page));
+  expect(datos.repartoAhorro).toEqual(reparados);
+  expect(datos.movimientos).toEqual(d.movimientos);
+  expect(datos.cuentas).toEqual(d.cuentas);
+  expect(errores).toEqual([]);
+});

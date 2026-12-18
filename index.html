@@ -947,10 +947,15 @@ const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); re
   catch (e) { setTimeout(() => aviso('⚠️ No se ha podido guardar. ¿Tienes el móvil sin espacio o estás en modo privado?'), 60); return false; } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 // Lee cantidades escritas a la española: «1.234,56», «12,5», «12.5» y también «1.000» (mil, no uno)
-const num = s => { s = String(s ?? '').trim().replace(/[€\s]/g, ''); if (!s) return NaN;
-  if (s.includes(',')) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
-  if (/^[-+]?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));
-  return parseFloat(s); };
+const num = s => {
+  s = String(s ?? '').trim().replace(/^€\s*|\s*€$/g, '').trim();
+  // No aceptar prefijos de una cantidad incorrecta (p. ej. 12abc o 1,2,3).
+  if (/^[-+]?[1-9]\d{0,2}(?:[.\s]\d{3})+(?:,\d{1,2})?$/.test(s)) s = s.replace(/[.\s]/g,'').replace(',','.');
+  else if (/^[-+]?\d+(?:[.,]\d{1,2})?$/.test(s)) s = s.replace(',','.');
+  else return NaN;
+  const n = Number(s);
+  return Number.isFinite(n) && Number.isSafeInteger(Math.round(n*100)) ? n : NaN;
+};
 // Pone los puntos de los miles: «1234567» → «1.234.567» (en castellano, 1.000 también lleva punto)
 const puntos = e => String(e).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 // Cantidades en euros: «1.000,00 €», «1.000.000,00 €», «-12,50 €» (a mano, porque el móvil no pone el punto en los números de 4 cifras)
@@ -2163,6 +2168,11 @@ function pintarInicio(recien) {
   // Para usar lo nuevo: borrar los datos y volver a hacer el cuestionario (o cambiar el día en Ajustes → Perfil).
   if (D.diaMes == null) { D.diaMes = 1; if (D.inicial === undefined) D.inicial = null; guardarDatos(); }
   fijarDiaMes(D);
+  let reparados = repararRepartosDesbordados(D);
+  if (reparados.length && !guardarDatos()) {
+    reparados.forEach(x => { D[x.campo] = [x.antes]; });
+    delete D.reparacionRepartoV2; reparados = [];
+  }
   arreglarObjetivosBorrados();
   arreglarUsosHuerfanos();
   // Versión 3: se AÑADEN las categorías nuevas (antes de «Otros») sin quitar ni mover las que ya tienes
@@ -2179,6 +2189,7 @@ function pintarInicio(recien) {
   F = formVacio(); entradaAbierta = false; movFiltro = { q: '', tipo: '', cuenta: '' }; vistaAntesAjustes = 'inicio';
   movIni = null; calMes = null; calDia = null; calVer = 0; calAntes = 0; calAbiertas.clear();
   pintarApp(true);
+  if (reparados.length) aviso('Reparto corregido: se ha recuperado tu fecha original sin cambiar movimientos.');
   setTimeout(vueltaDeRescate, 400);
 }
 
@@ -3225,7 +3236,7 @@ function partesLinea(l) {
   let importe = NaN, comercio = '', tarjeta = '';
   if (iI >= 0) {
     const t = resto[iI];
-    const m = t.match(/[-+]?\d{1,3}(?:[.\s]\d{3})*(?:[.,]\d{1,2})?|[-+]?\d+(?:[.,]\d{1,2})?/);
+    const m = t.match(/[-+]?\d+(?:[.,]\d+|[ \u00a0]\d{3})*/);
     importe = m ? Math.abs(num(m[0])) : NaN;
     // si en el mismo trozo hay palabras (ej. «Estanco Pepe 1,50 €»), son el comercio
     const palabras = t.replace(m ? m[0] : '', '').replace(/€|\beur(os?)?\b/ig, '').replace(/[·,:\-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -3281,7 +3292,7 @@ function leerPagos(texto) {
       if (momento >= marca && fecha >= min && !deRescate(momento)) recientesSinImporte++;
       return;
     }
-    if (fecha < min || fecha > h) return;                      // de antes de empezar o con fecha rara
+    if (!fechaPlanValida(fecha) || fecha < min || fecha > h || !Number.isSafeInteger(Math.round(importe*100))) return; // fecha o importe inválidos
     const comercio = com || 'Apple Pay';
     const pago = { id, momento, fecha, importe: r2(importe), comercio };
     todos.push(pago);                                          // todos los pagos del archivo (para buscar repetidos)
@@ -4243,11 +4254,11 @@ function saldoCuenta(c) {
   // (28/10, q01) Si cuadraste el mismo día que llegó, cuenta solo si lo contestaste después de cuadrar (llegoEn)
   D.ingresos.forEach(it => { if (it.cuenta !== c.id) return; const ini = iniDe(it);
     fechasDe(it, masDias(ini, -100), masDias(h, 62)).forEach(f => { const x = D.cambios[clave(it, f)]; if (!x || x.no) return; const cuando = x.llego || f;
-      if (cuando <= h && cuando >= ini && (cuando > desde || ini === desde || (x.llegoEn || 0) > ts)) s += x.importe; }); });
+      if (cuando <= h && (cuando > desde || (cuando === desde && (ini === desde || (x.llegoEn || 0) > ts)))) s += x.importe; }); });
   // Gastos fijos: se restan su día (o el día que te los cobraron, si al cuadrar dijiste que ya te los habían cobrado: x.llego)
   D.fijos.forEach(it => { if (it.cuenta !== c.id) return; const ini = iniDe(it);
     fechasDe(it, masDias(ini, -100), masDias(h, 62)).forEach(f => { const x = D.cambios[clave(it, f)], cuando = (x && x.llego) || f;
-      if (cuando <= h && cuando >= ini && (cuando > desde || ini === desde || (x && (x.llegoEn || 0) > ts))) s -= x ? (x.no ? 0 : x.importe) : it.importe; }); });
+      if (cuando <= h && (cuando > desde || (cuando === desde && (ini === desde || (x && (x.llegoEn || 0) > ts))))) s -= x ? (x.no ? 0 : x.importe) : it.importe; }); });
   return r2(s);
 }
 
@@ -5150,6 +5161,8 @@ function hojaNuevaDeuda(pre) {
 
 // Marcar como recibido / pagado (todo o una parte) o saldarla sin dinero
 function pagarDeuda(x, imp, modo, cuenta) {
+  imp = r2(imp);
+  if (!Number.isFinite(imp) || !Number.isSafeInteger(Math.round(imp*100)) || !(imp > 0) || imp > faltaDe(x) || !['dinero','sinDinero'].includes(modo)) return false;
   const h = hoyIso(), ahora = Date.now(), debo = x.tipo === 'debo';
   const p = { id: nuevoId(), importe: r2(imp), fecha: h, modo, ts: ahora };
   if (modo === 'dinero') p.cuenta = cuentaApp(cuenta);
@@ -5162,7 +5175,7 @@ function pagarDeuda(x, imp, modo, cuenta) {
     const m = { id: nuevoId(), tipo: 'gasto', importe: p.importe, desc: 'Saldada con ' + x.persona + desc, cat: x.cat || 'Deudas', cuenta: cuentaApp(x.cuenta), fecha: h, ts: ahora, deuda: x.id, sinCuenta: true };
     D.movimientos.push(m); p.mov = m.id;
   }
-  x.pagos.push(p);
+  x.pagos.push(p); return true;
 }
 function deshacerPago(x, p) {
   x.pagos = x.pagos.filter(y => y !== p);
@@ -5197,7 +5210,7 @@ function hojaDeuda(x, volver) {
           const n = num(E.otra);
           if (!(n > 0)) return aviso('Escribe la cantidad');
           if (r2(n) > falta) return aviso('Solo ' + (debo ? 'le debes ' : 'te debe ') + eur(falta));
-          pagarDeuda(x, n, 'dinero', E.cuenta);
+          if (!pagarDeuda(x, n, 'dinero', E.cuenta)) return aviso('Escribe una cantidad válida');
           listo(abierta(x) ? (debo ? 'Pagado ' : 'Recibido ') + eur(n) + ' · faltan ' + eur(faltaDe(x)) : (debo ? 'Deuda pagada ✓' : 'Recibido todo ✓'));
         };
       }
@@ -5384,6 +5397,35 @@ async function hacerCopia() {
     hecho();
   } catch (e) { aviso('No se ha podido hacer la copia'); }
 }
+// Una copia inválida no puede reemplazar datos sanos ni bloquear los cálculos.
+function validarDatosCopia(d) {
+  const objeto = x => x && typeof x === 'object' && !Array.isArray(x);
+  const dinero = x => typeof x === 'number' && Number.isFinite(x) && Number.isSafeInteger(Math.round(x*100));
+  const opc = (x,fn) => x == null || x === '' || fn(x);
+  if (!objeto(d) || !fechaPlanValida(d.creado) || !['semana','mes'].includes(d.periodo) ||
+      !opc(d.diaMes,x=>Number.isInteger(x)&&x>=1&&x<=31) ||
+      !Array.isArray(d.cuentas) || !Array.isArray(d.ingresos) || !Array.isArray(d.fijos)) return false;
+  const fecha = f => fechaPlanValida(f) && Math.abs(aUTC(f)-aUTC(d.creado)) <= 36600*864e5;
+  const lista = (x,fn) => Array.isArray(x) && x.every(y=>objeto(y)&&fn(y));
+  const tramo = t => fecha(t.desde)&&fecha(t.ultimo)&&t.desde<=t.ultimo&&
+    (dinero(t.total)&&Number.isInteger(t.n)&&t.n>0&&t.n<=40000 || t.total==null&&dinero(t.cuota));
+  const fechaOpt = x => opc(x,fecha);
+  const fijo = x => dinero(x.importe)&&x.importe>=0&&['semana','mes','año'].includes(x.frec)&&fechaOpt(x.desde)&&fechaOpt(x.hasta)&&
+    opc(x.dia,v=>Number.isInteger(v)&&v>=1&&v<=(x.frec==='semana'?7:31));
+  if (!lista(d.cuentas,k=>typeof k.id==='string'&&opc(k.saldo,dinero)&&fechaOpt(k.saldoFecha)) ||
+      !lista(d.ingresos,fijo) || !lista(d.fijos,fijo) ||
+      !opc(d.inicial,dinero) || !fechaOpt(d.inicialHasta) || !fechaOpt(d.gastarHasta) ||
+      !opc(d.ahorro,a=>objeto(a)&&dinero(a.importe)&&fechaOpt(a.hasta)) ||
+      !opc(d.repartoAhorro,x=>lista(x,tramo)) || !opc(d.repartoInicial,x=>lista(x,tramo)) ||
+      !opc(d.movimientos,x=>lista(x,m=>fecha(m.fecha)&&dinero(m.importe)&&m.importe>=0&&
+        ['gasto','ingreso','traspaso','apartar'].includes(m.tipo)&&fechaOpt(m.hasta)&&fechaOpt(m.repartirHasta))) ||
+      !opc(d.objetivos,x=>lista(x,o=>fechaOpt(o.creado)&&fechaOpt(o.cerrado)&&fechaOpt(o.hasta)&&opc(o.meta,dinero)&&opc(o.inicial,dinero)&&opc(o.cuota,dinero)&&
+        opc(o.planes,ps=>lista(ps,p=>fecha(p.desde)&&(p.modo==='fecha'?tramo(p):dinero(p.cuota)))))) ||
+      !opc(d.deudas,x=>lista(x,y=>fecha(y.fecha)&&dinero(y.importe)&&y.importe>=0&&
+        lista(y.pagos,p=>fecha(p.fecha)&&dinero(p.importe)&&p.importe>=0))) ||
+      !opc(d.cambios,x=>objeto(x)&&Object.values(x).every(v=>objeto(v)&&(v.no===true||dinero(v.importe))&&fechaOpt(v.llego)))) return false;
+  return true;
+}
 // Elegir el archivo de la copia y, tras confirmar, cambiar todo por ella
 function elegirCopia() {
   const inp = document.createElement('input');
@@ -5395,7 +5437,7 @@ function elegirCopia() {
       let c = null;
       try { c = JSON.parse(lector.result); } catch (e) {}
       const d = c && c.app === 'presu' ? c.datos : null;
-      if (!d || !d.creado || !Array.isArray(d.cuentas) || !Array.isArray(d.ingresos) || !Array.isArray(d.fijos)) return aviso('Este archivo no es una copia de Pre$u');
+      if (!validarDatosCopia(d)) return aviso('Copia de Pre$u no válida o dañada. Tus datos no se han cambiado.');
       hojaRecuperar(c, d);
     };
     lector.onerror = () => aviso('No se ha podido leer el archivo');
@@ -6042,55 +6084,195 @@ function hojaDiaMes() {
       $('dMas').onclick = () => { dia = dia < 31 ? dia + 1 : 1; ver(); };
       $('hGuardar').onclick = () => {
         if (dia === DIA_MES) return cerrarHoja();
-        // Por meses, los ahorros repartidos se vuelven a repartir con los meses nuevos
-        const rehacer = D.periodo === 'mes' ? prepararReparto() : null, rehacerIni = D.periodo === 'mes' ? prepararInicial() : null;
-        D.diaMes = dia; fijarDiaMes(D); movIni = null;
-        if (rehacer) rehacer();
-        if (rehacerIni) rehacerIni();
-        if (D.periodo === 'mes') prepararObjetivos('mes')();
-        guardarDatos(); cerrarHoja(); aviso('Tu mes empieza el día ' + dia); pintarApp();
+        const antes = copiaPlan(D);
+        if (!convertirCalendario(D,D.periodo,dia)) return;
+        if (!guardarDatos()) { D = antes; fijarDiaMes(D); return; }
+        movIni = null; cerrarHoja(); aviso('Tu mes empieza el día ' + dia); pintarApp();
       };
     }
   }));
 }
 
-// Al cambiar de semanas a meses (o el día que empieza tu mes), los ahorros repartidos se vuelven a repartir con los periodos nuevos.
-// Se mira ANTES del cambio cuánto se ha repartido en total, y se devuelve una función que lo reparte DESPUÉS del cambio.
-// - Ahorros para gastar: el total se vuelve a repartir hasta la misma fecha.
-// - Si ya no son para gastar (los pasaste a la hucha o los quitaste): lo que ya se repartió se queda repartido en los mismos días.
-function prepararReparto() {
-  const P = D.periodo, t = tramosAhorro(D);
-  if (!t.length) return () => {};
-  const total = r2(t.reduce((s, x) => s + sumaTramo(x, P), 0));
-  const finDia = finPeriodo(t.reduce((m, x) => x.ultimo > m ? x.ultimo : m, ''), P);
-  return () => {
-    if (D.ahorro && D.ahorro.modo === 'gastar') { D.ahorro.importe = total; delete D.repartoAhorro; return; }
-    const desde = inicioPeriodo(D.creado, D.periodo), ultimo = inicioPeriodo(finDia, D.periodo);
-    D.repartoAhorro = total > 0 && ultimo >= desde ? [{ desde, ultimo, n: contarPeriodos(desde, ultimo, D.periodo), total }] : [];
+// Fechas y dinero de un plan no deben depender de cuántas veces se cambia la vista.
+// La proyección agrupa céntimos en los nuevos periodos SIN aplanar los tramos históricos.
+// Se conserva una alternativa reversible por plan: si no se ha editado, volver a
+// la vista anterior recupera exactamente el plan original, incluso tras cerrar la app.
+const copiaPlan = x => JSON.parse(JSON.stringify(x));
+const fechaPlanValida = f => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && Number.isFinite(aUTC(f)) && deUTC(aUTC(f)) === f;
+const contextoPlan = d => d.periodo + ':' + (d.periodo === 'mes' ? d.diaMes || 1 : 0);
+const camposPlan = (o, keys) => Object.fromEntries(keys.filter(k => Object.prototype.hasOwnProperty.call(o, k) && o[k] !== undefined).map(k => [k, copiaPlan(o[k])]));
+function aplicarCamposPlan(o, keys, valores) {
+  keys.forEach(k => { if (Object.prototype.hasOwnProperty.call(valores, k)) o[k] = copiaPlan(valores[k]); else delete o[k]; });
+}
+// Reparación de la versión anterior: el final de una semana se convertía en un mes
+// entero y su final en otra semana. Solo recuperar si hay un único tramo completo
+// desde el inicio y una fecha elegida inequívoca; no reescribir repartos editados.
+function repararRepartosDesbordados(d) {
+  if (d.reparacionRepartoV2 || d.alternativasPeriodo) return [];
+  fijarDiaMes(d);
+  const P = d.periodo, cambios = [];
+  if (!['mes','semana'].includes(P) || !fechaPlanValida(d.creado)) return cambios;
+  for (const [campo, fecha] of [['repartoAhorro', d.gastarHasta || (d.ahorro && d.ahorro.modo === 'gastar' ? d.ahorro.hasta : '')], ['repartoInicial', d.inicialHasta]]) {
+    const ts = d[campo];
+    if (!Array.isArray(ts) || ts.length !== 1 || !fechaPlanValida(fecha) || fecha < d.creado) continue;
+    const t = ts[0], desde = inicioPeriodo(d.creado, P), ultimo = inicioPeriodo(fecha, P);
+    if (!t || t.desde !== desde || !fechaPlanValida(t.ultimo) || t.ultimo !== inicioPeriodo(t.ultimo, P) ||
+        t.ultimo <= ultimo || !Number.isFinite(t.total) || t.total <= 0 ||
+        t.n !== contarPeriodos(desde, t.ultimo, P)) continue;
+    // Exigir la huella exacta de una o varias conversiones antiguas (no una fecha cualquiera).
+    let posible = ultimo, coincide = false;
+    const otro = P === 'semana' ? 'mes' : 'semana';
+    for (let i = 0; i < 120 && posible < t.ultimo; i++) {
+      const nuevo = inicioPeriodo(finPeriodo(inicioPeriodo(finPeriodo(posible, P), otro), otro), P);
+      if (nuevo <= posible) break;
+      posible = nuevo;
+      if (posible === t.ultimo) { coincide = true; break; }
+    }
+    if (!coincide) continue;
+    cambios.push({ campo, antes: copiaPlan(t) });
+    d[campo] = [{ ...t, ultimo, n: contarPeriodos(desde, ultimo, P) }];
+  }
+  if (cambios.length) d.reparacionRepartoV2 = { cambios }; // respaldo local dentro de la propia copia; no toca movimientos ni cuentas
+  return cambios;
+}
+// Cada cuota conserva exactamente sus céntimos al agruparla en otro calendario.
+// Las fechas reales limitan el intervalo, en vez de extenderlo al fin del mes.
+function intervalosTramos(ts, P, creado, fecha) {
+  const partes = [];
+  const ultimo = ts.reduce((m, t) => t.ultimo > m ? t.ultimo : m, '');
+  for (const t of ts) {
+    for (let p = t.desde; p <= t.ultimo; p = siguientePeriodo(p, P)) {
+      let a = p, b = finPeriodo(p, P);
+      if (creado > a && creado <= b) a = creado;
+      if (p === ultimo && fechaPlanValida(fecha) && fecha >= a && fecha < b) b = fecha;
+      partes.push({ a, b, importe: cuotaTramo(t, p, P) });
+    }
+  }
+  return partes;
+}
+function diasDeCuotas(partes, limite = '') {
+  const diasPlan = new Map();
+  for (const {a,b,importe} of partes) {
+    if (!fechaPlanValida(a) || !fechaPlanValida(b) || a > b) continue;
+    const dias = Math.round((aUTC(b) - aUTC(a)) / 864e5) + 1;
+    for (let i = 0; i < dias; i++) {
+      const f = masDias(a, i);
+      if (limite && f > limite) break;
+      diasPlan.set(f, (diasPlan.get(f) || 0) + Math.round(parteDe(importe, dias, i) * 100));
+    }
+  }
+  return diasPlan;
+}
+function proyectarCuotas(partes, P, limite = '') {
+  const porPeriodo = new Map();
+  for (const [f,cent] of diasDeCuotas(partes,limite)) {
+    const p = inicioPeriodo(f,P);
+    porPeriodo.set(p,(porPeriodo.get(p)||0)+cent);
+  }
+  return [...porPeriodo].sort(([a],[b]) => a.localeCompare(b)).map(([desde,cent]) => ({ desde, ultimo: desde, n: 1, total: cent / 100 }));
+}
+// Si hubo una edición en la otra vista, conservar los días originales de los
+// periodos no editados. Solo redistribuir cuotas cuyo importe sí cambió.
+function conservarDiasEditados(actuales, originales, P, fecha = '') {
+  if (!Array.isArray(originales)) return actuales;
+  const agrupar = partes => {
+    const grupos = new Map();
+    for (const [f,cent] of diasDeCuotas(partes)) {
+      const p = inicioPeriodo(f,P), g = grupos.get(p) || {total:0,dias:[]};
+      g.total += cent; g.dias.push({a:f,b:f,importe:cent/100}); grupos.set(p,g);
+    }
+    return grupos;
   };
+  const act = agrupar(actuales), ant = agrupar(originales), partes = [];
+  for (const [p,g] of act) {
+    const viejo = ant.get(p);
+    partes.push(...(viejo && viejo.total === g.total && (!fechaPlanValida(fecha) || viejo.dias.every(x => x.a <= fecha)) ? viejo.dias : g.dias));
+  }
+  return partes;
+}
+// Los objetivos conservan sus planes históricos, incluso si se habían editado o cerrado.
+// Se proyecta cada cuota efectiva del plan, y para un objetivo recurrente abierto se
+// continúa con su ritmo equivalente después del periodo proyectado.
+function intervalosObjetivo(o, P, hoy) {
+  const planes = o.planes || [], ultimo = planes[planes.length - 1];
+  if (!ultimo) return { partes: [], recurrente: false };
+  const recurrente = !o.cerrado && ultimo.modo !== 'fecha';
+  let fin = o.cerrado ? periodoAnterior(o.cerrado, P) : recurrente ? inicioPeriodo(hoy, P) : ultimo.ultimo;
+  if (recurrente && fin < ultimo.desde) fin = ultimo.desde;
+  // Cubrir hasta el final de la vista alternativa actual (como máximo un mes más).
+  if (recurrente) fin = inicioPeriodo(masDias(finPeriodo(fin, P), 62), P);
+  const partes = [];
+  for (let p = inicioPeriodo(planes[0].desde, P); p <= fin; p = siguientePeriodo(p, P)) {
+    let plan = null;
+    planes.forEach(x => { if (x.desde <= p) plan = x; });
+    const importe = !plan ? 0 : plan.modo === 'fecha' ? (p <= plan.ultimo ? cuotaTramo(plan, p, P) : 0) : plan.cuota || 0;
+    partes.push({a:p,b:finPeriodo(p,P),importe});
+  }
+  return { partes, recurrente, cuota: ultimo.cuota || 0 };
+}
+function convertirCalendario(d, nuevoP, nuevoDia = d.diaMes || 1, hoy = hoyIso()) {
+  if (!['semana','mes'].includes(nuevoP) || !Number.isInteger(nuevoDia) || nuevoDia < 1 || nuevoDia > 31) return false;
+  fijarDiaMes(d);
+  const P = d.periodo, antes = contextoPlan(d), despues = contextoPlan({periodo:nuevoP,diaMes:nuevoDia});
+  if (antes === despues) { d.diaMes = nuevoDia; fijarDiaMes(d); return true; }
+  const alternativas = d.alternativasPeriodo && typeof d.alternativasPeriodo === 'object' ? d.alternativasPeriodo : {};
+  const cola = [];
+  function anotar(id, o, keys, deps, convertir, partes) {
+    const viejo = camposPlan(o, keys), firma = () => JSON.stringify(camposPlan(o, deps));
+    const actual = firma(), cache = alternativas[id];
+    if (cache && cache.antes === despues && cache.despues === antes && cache.firma === actual) {
+      cola.push(() => { aplicarCamposPlan(o, keys, cache.valor); alternativas[id] = { antes, despues, firma: firma(), valor: viejo, partes }; });
+    } else {
+      const proyectar = convertir(cache && cache.antes === despues && cache.despues === antes ? cache : null);
+      cola.push(() => { aplicarCamposPlan(o, keys, proyectar()); alternativas[id] = { antes, despues, firma: firma(), valor: viejo, partes }; });
+    }
+  }
+  const a = d.ahorro;
+  for (const [campo, ts, fecha, deps] of [
+    ['repartoAhorro', tramosAhorro(d), d.gastarHasta || (a && a.modo === 'gastar' ? a.hasta : ''), ['repartoAhorro','gastarHasta']],
+    ['repartoInicial', tramosInicial(d), d.inicialHasta, ['repartoInicial','inicial','inicialHasta']]
+  ]) {
+    if (!ts.length && !alternativas[campo]) continue;
+    // Si el reparto era implícito, materializarlo antes de proyectar; no tocar la hucha.
+    if (campo === 'repartoAhorro' && !d.repartoAhorro && ts.length) d.repartoAhorro = ts;
+    const partes = intervalosTramos(ts,P,d.creado,fecha);
+    anotar(campo, d, [campo], deps, cache => {
+      const conservar = conservarDiasEditados(partes,cache && cache.partes,P,fecha);
+      return () => ({[campo]:proyectarCuotas(conservar,nuevoP)});
+    },partes);
+  }
+  const ids = new Set();
+  for (const o of d.objetivos || []) {
+    const id = 'obj:' + o.id; ids.add(id);
+    const x = intervalosObjetivo(o,P,hoy);
+    anotar(id, o, ['planes','cuota','cerrado'], ['planes','cuota','cerrado','cerradoEn','meta','modo','hasta','inicial','borrado'], cache => {
+      const partes = conservarDiasEditados(x.partes,cache && cache.partes,P);
+      const cierre = o.cerrado, cuota = o.cuota;
+      return () => {
+        const convertirCuota = v => P === nuevoP ? v : r2(nuevoP === 'mes' ? v * 52 / 12 : v * 12 / 52);
+        const limite = x.recurrente ? finPeriodo(inicioPeriodo(hoy,nuevoP),nuevoP) : '';
+        const cuotas = proyectarCuotas(partes,nuevoP,limite);
+        const planes = cuotas.map(t => ({desde:t.desde,modo:'semanal',cuota:t.total}));
+        if (cuotas.length) {
+          const sig = siguientePeriodo(cuotas[cuotas.length-1].desde,nuevoP);
+          planes.push({desde:sig,modo:'semanal',cuota:x.recurrente ? convertirCuota(x.cuota) : 0});
+        } else if (x.recurrente) {
+          planes.push({desde:inicioPeriodo(o.creado || d.creado,nuevoP),modo:'semanal',cuota:convertirCuota(x.cuota)});
+        }
+        const res = {planes};
+        if (cuota !== undefined) res.cuota = o.modo === 'semanal' && cuota != null ? convertirCuota(cuota) : cuota;
+        if (cierre) res.cerrado = siguientePeriodo(inicioPeriodo(masDias(cierre,-1),nuevoP),nuevoP);
+        return res;
+      };
+    },x.partes);
+  }
+  Object.keys(alternativas).filter(k => k.startsWith('obj:') && !ids.has(k)).forEach(k => delete alternativas[k]);
+  d.periodo = nuevoP; d.diaMes = nuevoDia; fijarDiaMes(d);
+  cola.forEach(f => f());
+  d.alternativasPeriodo = alternativas;
+  return true;
 }
 
-// Objetivos al cambiar semanas ↔ meses: «para una fecha» se reparte otra vez hasta la misma fecha; «cada semana» pasa a su equivalente al mes (o al revés)
-function prepararObjetivos(nuevoP) {
-  const viejoP = D.periodo;
-  return () => (D.objetivos || []).forEach(o => {
-    if (o.cerrado) return;
-    const desde = inicioPeriodo(o.creado || D.creado, D.periodo);
-    if (o.modo === 'semanal' && nuevoP !== viejoP) o.cuota = r2(nuevoP === 'mes' ? o.cuota * 52 / 12 : o.cuota * 12 / 52);
-    o.planes = [planObjetivo(o, desde, o.inicial || 0, D.periodo)];
-  });
-}
-// Lo mismo con «lo que tenías al empezar» repartido hasta una fecha: lo que quede en total se vuelve a repartir hasta la misma fecha
-function prepararInicial() {
-  const P = D.periodo, t = tramosInicial(D);
-  if (!t.length) return () => {};
-  const total = r2(t.reduce((s, x) => s + sumaTramo(x, P), 0));
-  const finDia = finPeriodo(t.reduce((m, x) => x.ultimo > m ? x.ultimo : m, ''), P);
-  return () => {
-    const desde = inicioPeriodo(D.creado, D.periodo), ultimo = inicioPeriodo(finDia, D.periodo);
-    D.repartoInicial = total > 0 && ultimo >= desde ? [{ desde, ultimo, n: contarPeriodos(desde, ultimo, D.periodo), total }] : [];
-  };
-}
 // «Para gastar»: lo que queda por repartir (contando este periodo) y hasta cuándo. Junta los ahorros para gastar y,
 // si no cobras cada mes, lo que tenías al empezar (son lo mismo para ti: dinero que se reparte hasta una fecha).
 function infoGastar(c) {
@@ -6106,9 +6288,10 @@ const fechaLarga = f => fechaCorta(f) + (f.slice(0, 4) !== hoyIso().slice(0, 4) 
 // Pasar de semanas a meses (o al revés): se recalcula todo con el nuevo periodo
 function cambiarPeriodo(v) {
   if (!confirm(v === 'mes' ? '¿Ver tu dinero por meses? Se recalcula todo por meses.' : '¿Ver tu dinero por semanas? Se recalcula todo por semanas (lo mensual se reparte entre las semanas).')) return pintarApp();
-  const rehacer = prepararReparto();
-  const rehacerIni = prepararInicial(), rehacerObj = prepararObjetivos(v);
-  D.periodo = v; movIni = null; rehacer(); rehacerIni(); rehacerObj(); guardarDatos();
+  const antes = copiaPlan(D);
+  if (!convertirCalendario(D,v)) return pintarApp();
+  if (!guardarDatos()) { D = antes; fijarDiaMes(D); return pintarApp(); }
+  movIni = null;
   aviso(v === 'mes' ? 'Ahora lo ves por meses' : 'Ahora lo ves por semanas'); pintarApp();
 }
 
