@@ -23,3 +23,4 @@ jobs:
       - run: npm run test:e2e
       - run: npm run audit:ux
       - run: npm run audit:raven
+      - run: npm run audit:perf
