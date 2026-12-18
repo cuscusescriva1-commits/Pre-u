@@ -1,12 +1,14 @@
 {
   "name": "presu-pwa",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "scripts": {
     "test": "node tests/redesign-smoke.cjs",
     "test:e2e": "playwright test",
     "motion:vendor": "node scripts/vendor-motion.mjs",
-    "design:raven": "node scripts/raven-review.mjs"
+    "design:raven": "node scripts/raven-review.mjs",
+    "audit:ux": "node scripts/audit-ux.cjs --html",
+    "audit:raven": "node scripts/raven-audit-screens.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
