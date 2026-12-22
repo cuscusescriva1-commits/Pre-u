@@ -1003,6 +1003,11 @@ body{max-width:460px}
 .mint-dial{transition:scale 240ms var(--luz-muelle)}
 .mint-dial:has(.mint-toque[data-ux-press]){scale:.97;transition-duration:60ms}
 @media(prefers-reduced-motion:reduce){.mint-dial{transition:none!important}.mint-dial:has(.mint-toque[data-ux-press]){scale:1}}
+/* Versión nueva lista: botón encima del menú, por debajo de los paneles. */
+#nuevaVersion{position:fixed;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:29;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 30px);padding:7px 7px 7px 16px;border-radius:18px;background:var(--toast-bg);color:var(--toast-txt);font-size:14px;animation:mint-scrim .24s ease both}
+#nuevaVersion button{min-height:44px;padding:0 16px;border:0;border-radius:13px;background:var(--acento);color:var(--acento-txt);font-weight:700;font-size:14px}
+body:not(:has(.barra)) #nuevaVersion,body:has(#deshacer.ver) #nuevaVersion,body:has(#aviso.ver) #nuevaVersion{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#nuevaVersion{animation:none}}
 </style>
 </head>
 <body>
@@ -7380,10 +7385,28 @@ function pgJugada(i, r, c) {
 }
 
 // Para que se pueda instalar y abra sin internet (solo funciona en un servidor, como GitHub Pages o el simulador)
+// La versión nueva ya está descargada; solo se recarga cuando la persona pulsa.
+function avisarVersion(){
+  if($('nuevaVersion'))return;
+  const caja=document.createElement('div');caja.id='nuevaVersion';caja.setAttribute('role','status');
+  const texto=document.createElement('span');texto.textContent='Hay una versión nueva';
+  const boton=document.createElement('button');boton.type='button';boton.textContent='Actualizar';
+  boton.onclick=()=>location.reload();
+  caja.append(texto,boton);document.body.append(caja);
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const yaControlada=!!navigator.serviceWorker.controller;
-  if(yaControlada)navigator.serviceWorker.addEventListener('controllerchange',()=>aviso('Actualización lista. Abre Pre$u de nuevo cuando acabes.'));
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(() => {}));
+  if(yaControlada)navigator.serviceWorker.addEventListener('controllerchange',avisarVersion);
+  let registro=null,ultimaBusqueda=Date.now();
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(x=>{registro=x;}).catch(() => {}));
+  // El iPhone deja la app dormida: al volver a ella también se busca versión nueva (como mucho una vez por minuto).
+  const buscarVersion=()=>{
+    if(!registro||document.hidden||Date.now()-ultimaBusqueda<6e4)return;
+    ultimaBusqueda=Date.now();registro.update().catch(()=>{});
+  };
+  document.addEventListener('visibilitychange',buscarVersion);
+  window.addEventListener('pageshow',buscarVersion);
+  window.addEventListener('online',buscarVersion);
 }
 </script>
 <script src="assets/vendor/motion-mini.js" defer></script>
