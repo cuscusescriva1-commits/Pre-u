@@ -895,8 +895,8 @@ body{max-width:460px}
 .app.mint-entrada-abierta{animation:none!important}
 .mint-scrim{position:fixed;inset:0;z-index:31;background:rgba(0,0,0,.40);animation:mint-scrim 180ms ease both;touch-action:none}
 @keyframes mint-scrim{from{opacity:0}to{opacity:1}}
-.app .apuntar{position:fixed;z-index:32;left:50%;bottom:var(--mint-teclado,0px);transform:translateX(-50%);width:100%;max-width:460px;max-height:91vh;max-height:var(--mint-alto,91dvh);overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:30px 30px 0 0;background:var(--card);padding:12px 22px calc(18px + env(safe-area-inset-bottom));margin:0;box-shadow:0 -8px 32px #00000012;scroll-padding-bottom:16px}
-.app .apuntar.mint-subir{animation:mint-hoja 290ms var(--ux-settle) both}
+:is(.app,.mint-fantasma) .apuntar{position:fixed;z-index:32;left:50%;bottom:var(--mint-teclado,0px);transform:translateX(-50%);width:100%;max-width:460px;max-height:91vh;max-height:var(--mint-alto,91dvh);overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:30px 30px 0 0;background:var(--card);padding:12px 22px calc(18px + env(safe-area-inset-bottom));margin:0;box-shadow:0 -8px 32px #00000012;scroll-padding-bottom:16px}
+:is(.app,.mint-fantasma) .apuntar.mint-subir{animation:mint-hoja 290ms var(--ux-settle) both}
 @keyframes mint-hoja{from{transform:translate(-50%,105%)}to{transform:translate(-50%,0)}}
 .mint-asa{width:76px;height:22px;margin:-6px auto 4px;display:grid;place-items:center;touch-action:none;cursor:grab}.mint-asa::after{content:'';width:44px;height:5px;border-radius:4px;background:var(--sep)}
 .apuntar .cab-tarjeta .tit-tarjeta{font-size:22px;letter-spacing:-.035em}
@@ -926,7 +926,7 @@ body{max-width:460px}
 .hoja-lock{overflow:hidden}
 .hoja .asa{width:76px;height:24px;margin:-6px auto 4px;background:none;display:grid;place-items:center;touch-action:none}
 .hoja .asa::after{content:'';width:42px;height:5px;border-radius:4px;background:var(--apagado)}
-.hoja,.app .apuntar{overscroll-behavior-y:contain}
+.hoja,:is(.app,.mint-fantasma) .apuntar{overscroll-behavior-y:contain}
 .hoja.hoja-entrada{animation:mint-hoja 200ms var(--ux-settle) both}
 .velo.hoja-entrada{animation:mint-scrim 150ms ease both}
 .hoja:not(.ver),.velo:not(.ver){pointer-events:none}
@@ -936,7 +936,7 @@ body{max-width:460px}
 .app:not(.quieta):not(.tab-entrada)>.cab{animation:mint-vista 110ms var(--ux-settle) both}
 .barra::before{transition-duration:170ms,120ms}
 .barra button svg{transition-duration:140ms,140ms}
-.app .apuntar.mint-subir{animation-duration:210ms}
+:is(.app,.mint-fantasma) .apuntar.mint-subir{animation-duration:210ms}
 .mint-scrim{animation-duration:150ms}
 .hoja:not(.ver){transition-duration:170ms}
 @media(prefers-reduced-motion:reduce){.hoja.hoja-entrada,.velo.hoja-entrada,.app:not(.quieta):not(.tab-entrada)>.cab{animation:none!important}}
@@ -955,10 +955,54 @@ body{max-width:460px}
 .paso .progreso{height:6px;background:var(--campo)}
 .paso .logo{filter:none}
 .bienvenida .mint-brand{font-size:38px;margin-bottom:24px}
-@media(max-width:374px){.app,.paso{padding-left:16px;padding-right:16px}.app .apuntar{padding-left:16px;padding-right:16px}.barra button{font-size:9.5px}.barra button[data-v="movimientos"] span{font-size:9.5px}.mint-apuntar .mint-mas{width:49px;height:49px}.inicio-metrica{padding:12px 10px}.inicio-metrica b{font-size:clamp(18px,6.1vw,23px)}}
-@media(max-height:520px) and (orientation:landscape){.app .apuntar{max-height:96dvh}.mint-dial{max-width:240px}}
-@media(prefers-reduced-motion:reduce){.app.tab-entrada>* ,.app.tab-entrada .donut,.app .apuntar,.mint-scrim,.mint-nuevo,.mint-apuntar .mint-mas,.mint-dial-fill,.mint-dial-dot,.paso .cuerpo{animation:none!important;transition:none!important}}
+@media(max-width:374px){.app,.paso{padding-left:16px;padding-right:16px}:is(.app,.mint-fantasma) .apuntar{padding-left:16px;padding-right:16px}.barra button{font-size:9.5px}.barra button[data-v="movimientos"] span{font-size:9.5px}.mint-apuntar .mint-mas{width:49px;height:49px}.inicio-metrica{padding:12px 10px}.inicio-metrica b{font-size:clamp(18px,6.1vw,23px)}}
+@media(max-height:520px) and (orientation:landscape){:is(.app,.mint-fantasma) .apuntar{max-height:96dvh}.mint-dial{max-width:240px}}
+@media(prefers-reduced-motion:reduce){.app.tab-entrada>* ,.app.tab-entrada .donut,:is(.app,.mint-fantasma) .apuntar,.mint-scrim,.mint-nuevo,.mint-apuntar .mint-mas,.mint-dial-fill,.mint-dial-dot,.paso .cuerpo{animation:none!important;transition:none!important}}
 
+/* Pre$u Luz (22/12): solo opacidad y transformación en lo continuo, para que no gaste. */
+:root{--luz:var(--mint-ring);--luz-muelle:cubic-bezier(.34,1.35,.64,1);--luz-hoja:cubic-bezier(.32,.72,0,1)}
+.mint-dial[data-luz="justo"]{--luz:#ef9f27}
+.mint-dial[data-luz="poco"]{--luz:#e5534b}
+.mint-dial-fill{stroke:var(--luz)}
+.mint-dial-dot{fill:var(--luz);stroke:var(--luz)}
+.mint-dial svg{position:relative;z-index:1}
+.mint-dial-content{z-index:2}
+.mint-luz{position:absolute;left:50%;top:50%;width:104%;aspect-ratio:1;margin:-52% 0 0 -52%;border-radius:50%;pointer-events:none;opacity:.5;
+  background:radial-gradient(closest-side,transparent 58%,var(--luz) 77%,transparent 100%);
+  -webkit-mask-image:conic-gradient(from 225deg,#000 var(--luz-arco),transparent calc(var(--luz-arco) + 14deg) 346deg,#000);mask-image:conic-gradient(from 225deg,#000 var(--luz-arco),transparent calc(var(--luz-arco) + 14deg) 346deg,#000);
+  animation:luz-respira 3.4s ease-in-out infinite;will-change:opacity}
+@keyframes luz-respira{0%,100%{opacity:.5}50%{opacity:.2}}
+.mint-onda{position:absolute;left:50%;top:50%;width:80%;aspect-ratio:1;margin:-40% 0 0 -40%;border-radius:50%;border:4px solid var(--luz);opacity:0;pointer-events:none;animation:luz-onda .95s ease-out both}
+.mint-onda+.mint-onda{animation-delay:.16s}
+@keyframes luz-onda{0%{opacity:.5;transform:scale(.94)}100%{opacity:0;transform:scale(1.3)}}
+.mint-entrada-abierta .mint-luz{animation-play-state:paused}
+/* Menú: misma forma; la marca de selección viaja con un muelle suave. */
+.barra::before{transition-duration:400ms,120ms;transition-timing-function:var(--luz-muelle),ease}
+.barra button.on svg{transition:transform 380ms cubic-bezier(.34,1.8,.64,1)}
+/* Botones: se hunden al instante y vuelven con muelle. */
+:root{--ux-press:50ms;--ux-release:260ms;--ux-spring:cubic-bezier(.34,1.7,.64,1)}
+.apuntar .mint-presets button[data-ux-press="button"],.apuntar .cat-t[data-ux-press="button"]{scale:.92!important}
+.apuntar .importe.luz-pop{animation:luz-pop .32s var(--luz-muelle)}
+@keyframes luz-pop{40%{transform:scale(1.09)}}
+/* Panel Apuntar: preparado fuera de la pantalla, así la primera apertura no se atasca. */
+:is(.app,.mint-fantasma) .apuntar.mint-lista[hidden]{display:block!important;visibility:hidden;pointer-events:none;transform:translate(-50%,105%)}
+:is(.app,.mint-fantasma) .apuntar.mint-subir{animation-duration:360ms;animation-timing-function:var(--luz-hoja);will-change:transform}
+.mint-scrim{animation-duration:240ms}
+.hoja.hoja-entrada{animation-duration:340ms;animation-timing-function:var(--luz-hoja)}
+/* Copia visual que baja tras guardar; el gasto ya está guardado. */
+.mint-fantasma{position:static;height:0;min-height:0;padding:0;margin:0;animation:none!important;pointer-events:none}
+.mint-fantasma .apuntar{pointer-events:none} body:has(.mint-fantasma) #deshacer,body:has(.mint-fantasma) #aviso{visibility:hidden}
+.mint-hecho{display:grid!important;place-items:center}
+.mint-hecho svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;animation:luz-hecho .3s var(--luz-muelle) both}
+@keyframes luz-hecho{from{transform:scale(.3)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.mint-luz,.mint-onda,.importe.luz-pop,.mint-hecho svg{animation:none!important}.barra::before,.barra button.on svg{transition:none!important}}
+
+/* Anillo pulsable: abre Apuntar tras un parpadeo de luz (2 destellos suaves). */
+.mint-toque{position:absolute;left:50%;top:50%;width:84%;aspect-ratio:1;margin:-42% 0 0 -42%;z-index:3;border:0;padding:0;background:transparent!important;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mint-toque:focus-visible{outline:3px solid var(--luz);outline-offset:6px}
+.mint-dial{transition:scale 240ms var(--luz-muelle)}
+.mint-dial:has(.mint-toque[data-ux-press]){scale:.97;transition-duration:60ms}
+@media(prefers-reduced-motion:reduce){.mint-dial{transition:none!important}.mint-dial:has(.mint-toque[data-ux-press]){scale:1}}
 </style>
 </head>
 <body>
@@ -1076,7 +1120,7 @@ function uxSaldoDespues(zona,antes){
   if(grande&&grande.textContent!==antes.texto)uxMarca(grande,'ux-value-changed');
   const aro=zona.querySelector('.mint-dial-fill'),p=aro?Number(aro.dataset.pct):null;
   if(aro&&Number.isFinite(antes.pct)&&Number.isFinite(p)&&p!==antes.pct){
-    const opciones={duration:420,easing:'cubic-bezier(.22,1,.36,1)'};
+    const opciones={duration:800,easing:'cubic-bezier(.3,1.2,.5,1)'};
     uxAnimar(aro,[{strokeDasharray:antes.pct+' 100'},{strokeDasharray:p+' 100'}],opciones);
     uxAnimar(zona.querySelector('.mint-dial-dot'),[{transform:'rotate('+((antes.pct-p)*2.7)+'deg)'},{transform:'rotate(0deg)'}],opciones);
   }
@@ -2449,6 +2493,8 @@ function pintarApp(conAnimacion, entrePestanas = false) {
   });
   const saldoAnterior=zona?.dataset.vista===vista?uxSaldoAntes(zona):null;
   const abierta=!!(vista==='inicio'&&entradaAbierta), panelAnterior=zona?.querySelector('#fApuntar');
+  const guardado=mintGuardado;mintGuardado=false;
+  document.querySelectorAll?.('.mint-fantasma').forEach(e=>e.remove());
   const scrollEntrada=panelAnterior&&!panelAnterior.hidden?panelAnterior.scrollTop:0;
   // Mantener el mismo nodo de navegación: continuidad visual y foco del teclado.
   if(reutilizada){
@@ -2465,6 +2511,7 @@ function pintarApp(conAnimacion, entrePestanas = false) {
       nav.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>irA(b.dataset.v)); $('iApuntar').onclick=()=>mostrarEntrada(!entradaAbierta,false);}
     sincronizarBarra(nav);
   }
+  if(guardado&&!abierta){despedirPanel(panelAnterior);setTimeout(ondaLuz,420);}
   if (!conAnimacion) window.scrollTo(0, y);
   if ($('bAjustes')) $('bAjustes').onclick = () => irA('ajustes');
   if (v?.montar) v.montar();
@@ -2476,11 +2523,76 @@ function pintarApp(conAnimacion, entrePestanas = false) {
   sincronizarEntrada(abierta);
   if(abierta&&$('fApuntar')){const panel=$('fApuntar');panel.scrollTop=scrollEntrada;if(!panel.contains(document.activeElement))panel.focus({preventScroll:true});}
   uxSaldoDespues(raiz.querySelector(':scope > .app'),saldoAnterior);
+  if(vista==='inicio'&&!abierta){prepararEntrada();estrenarInicio(raiz.querySelector(':scope > .app'));}
+}
+// Deja el panel colocado y medido cuando el móvil está libre, sin mostrarlo.
+let mintPreparar=0;
+function prepararEntrada(){
+  clearTimeout(mintPreparar);
+  mintPreparar=setTimeout(()=>{
+    const panel=$('fApuntar'),vp=window.visualViewport;
+    if(!panel||entradaAbierta||!panel.hidden||!panel.classList||document.hidden)return;
+    if(vp&&panel.style)panel.style.setProperty('--mint-alto',Math.max(160,Math.floor(vp.height*.94))+'px');
+    panel.classList.add('mint-lista');
+  },350);
+}
+// Tras guardar: el panel antiguo confirma y baja. No retrasa ni repite el guardado.
+let mintGuardado=false;
+function despedirPanel(panel){
+  if(!panel||panel.hidden||uxReducido()||typeof panel.animate!=='function')return;
+  const caja=document.createElement('div');
+  caja.className='mint-fantasma';caja.setAttribute('aria-hidden','true');caja.inert=true;
+  const boton=panel.querySelector('#bGuardar');
+  if(boton){boton.classList.add('mint-hecho');boton.innerHTML='<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';}
+  panel.classList.remove('mint-subir');
+  const y=panel.scrollTop;
+  panel.removeAttribute('id');panel.removeAttribute('role');panel.removeAttribute('aria-modal');panel.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  caja.append(panel);document.body.append(caja);panel.scrollTop=y;
+  const a=panel.animate([{transform:'translate(-50%,0)'},{transform:'translate(-50%,105%)'}],{duration:300,delay:230,easing:'cubic-bezier(.4,0,.7,.2)',fill:'both'});
+  const fin=()=>caja.remove();a.finished.then(fin,fin);
+}
+// Toque en el anillo: parpadea y abre «Apuntar» en Gasto. No escribe datos.
+let mintToque=0;
+function apuntarDesdeAnillo(){
+  if(mintToque||entradaAbierta)return;
+  const dial=document.querySelector('.mint-dial'),quieto=uxReducido();
+  const abrir=()=>{
+    mintToque=0;if(vista!=='inicio'||entradaAbierta||$('hoja'))return;
+    if(F.tipo!=='gasto'){F=cambiarTipoEntrada(F,'gasto');pintarApp();}
+    mostrarEntrada(true);
+  };
+  if(quieto||!dial){abrir();return;}
+  const o={duration:460,easing:'ease-in-out'};
+  uxAnimar(dial.querySelector('.mint-luz'),[{opacity:.5},{opacity:1},{opacity:.1},{opacity:1},{opacity:.4}],o);
+  uxAnimar(dial.querySelector('svg'),[{opacity:1},{opacity:1},{opacity:.4},{opacity:1},{opacity:1}],o);
+  mintToque=setTimeout(abrir,260);
+}
+// Solo al abrir la app: el anillo se llena y las tarjetas entran escalonadas. Las cifras salen ya puestas.
+let mintEstreno=false;
+function estrenarInicio(zona){
+  if(mintEstreno||!zona||!zona.querySelectorAll)return;
+  mintEstreno=true;
+  const aro=zona.querySelector('.mint-dial-fill'),p=aro?Number(aro.dataset.pct):0;
+  if(p>0){
+    const o={duration:850,easing:'cubic-bezier(.23,1,.32,1)'};
+    uxAnimar(aro,[{strokeDasharray:'0 100'},{strokeDasharray:p+' 100'}],o);
+    uxAnimar(zona.querySelector('.mint-dial-dot'),[{transform:'rotate('+(-p*2.7)+'deg)'},{transform:'rotate(0deg)'}],o);
+  }
+  [...zona.querySelectorAll('.inicio-metrica,.inicio-recientes,.hero-detalle,.simular-acceso')].slice(0,6).forEach((e,i)=>
+    uxAnimar(e,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:280,delay:60+i*40,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'}));
+}
+function ondaLuz(){
+  const dial=document.querySelector('.mint-dial');if(!dial||uxReducido())return;
+  for(let i=0;i<2;i++){const o=document.createElement('div');o.className='mint-onda';dial.append(o);setTimeout(()=>o.remove(),1300);}
 }
 function sincronizarBarra(nav){
+  const antes=nav.style.getPropertyValue('--tab-index');
   const i=PESTANAS.findIndex(([v])=>v===vista);
   nav.dataset.seleccion=i<0?'no':'si';
   nav.style.setProperty('--tab-index',Math.max(0,i<2?i:i+1));
+  if(antes!==nav.style.getPropertyValue('--tab-index')&&!uxReducido()&&typeof nav.animate==='function'){
+    try{nav.animate([{scale:'1 1'},{scale:'1.2 .93',offset:.4},{scale:'1 1'}],{duration:400,easing:'ease-out',pseudoElement:'::before'});}catch(_){}
+  }
   nav.querySelectorAll('button[data-v]').forEach(b=>{
     const activa=b.dataset.v===vista;
     b.classList.toggle('on',activa);
@@ -2542,7 +2654,7 @@ function mostrarEntrada(abrir, enfocar=false, desdeArrastre=0){
     if(panel.contains?.(document.activeElement))document.activeElement.blur();
     panel.classList?.remove('mint-subir');
     const terminar=()=>{if($('fApuntar')!==panel||entradaAbierta)return;panel.inert=false;panel.style?.removeProperty('transform');sincronizarEntrada(false);boton.focus({preventScroll:true});};
-    const a=uxAnimar(panel,[{transform:'translate(-50%,'+desdeArrastre+'px)'},{transform:'translate(-50%,105%)'}],{duration:170,easing:'cubic-bezier(.4,0,1,1)'});
+    const a=uxAnimar(panel,[{transform:'translate(-50%,'+desdeArrastre+'px)'},{transform:'translate(-50%,105%)'}],desdeArrastre>0?{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'}:{duration:200,easing:'cubic-bezier(.4,0,.8,.4)'});
     if(a){panel.inert=true;a.finished.then(terminar,terminar);}else terminar();
     return;
   }
@@ -2591,6 +2703,11 @@ function ultimosMovimientos(movimientos,h) {
 function mintPorcentaje(queda,total){
   if(!Number.isFinite(queda)||!Number.isFinite(total)||total<=0)return 0;
   return Math.min(100,Math.max(0,queda/total*100));
+}
+// Color de la luz: solo cambia el aspecto, no interviene en ningún cálculo.
+function mintLuz(queda,total){
+  const pct=mintPorcentaje(queda,total);
+  return queda<0||pct<=20?'poco':pct<=50?'justo':'bien';
 }
 function mintIndicador(queda,total){
   const pct=mintPorcentaje(queda,total),neg=queda<0,valor=neg?100:pct;
@@ -2728,8 +2845,10 @@ function vistaInicio() {
     <div class="cab"><span class="mint-brand" aria-label="Pre$u">Pre$u</span>${botonAjustes}</div>
     <div class="mint-titulo"><h1>${mes ? 'Tu mes' : 'Tu semana'}</h1><span class="mint-rango">${rango}</span></div>
     <div class="tarjeta hero">
-      <div class="mint-dial">
+      <div class="mint-dial" data-luz="${mintLuz(c.queda,c.total)}">
+        <div class="mint-luz" aria-hidden="true" style="--luz-arco:${Math.round((c.queda<0?100:mintPorcentaje(c.queda,c.total))*2.7)}deg"></div>
         ${mintIndicador(c.queda, c.total)}
+        <button type="button" class="mint-toque" id="iAnillo" aria-label="Apuntar un gasto" aria-haspopup="dialog"></button>
         <div class="mint-dial-content">
           <div class="hero-etq">Disponible ${mes ? 'este mes' : 'esta semana'}</div>
           <div class="grande ${c.queda < 0 ? 'neg' : 'pos'}">${eur(c.queda)}</div>
@@ -2805,6 +2924,7 @@ function vistaInicio() {
     montar() {
       if ($('bApplePay')) $('bApplePay').onclick = traerApplePay;
       $('aCerrar').onclick = () => mostrarEntrada(false);
+      if ($('iAnillo')) $('iAnillo').onclick = apuntarDesdeAnillo;
       const asa=$('fApuntar').querySelector('.mint-asa');
       montarArrastrePanel(asa,$('fApuntar'),null,dy=>mostrarEntrada(false,false,dy),110);
       $('iSimular').onclick = hojaSimularCompra;
@@ -2817,7 +2937,7 @@ function vistaInicio() {
           ? 'Si es un gasto normal, te quedarían ' + eur(r2(c.queda-r2(n))) : '';
       };
       actualizarPrev();
-      document.querySelectorAll('.mint-presets [data-importe]').forEach(b=>b.onclick=()=>{F.importe=String(b.dataset.importe);$('aImp').value=F.importe;$('aError').hidden=true;$('aImp').removeAttribute('aria-invalid');actualizarPrev();});
+      document.querySelectorAll('.mint-presets [data-importe]').forEach(b=>b.onclick=()=>{F.importe=String(b.dataset.importe);$('aImp').value=F.importe;$('aError').hidden=true;$('aImp').removeAttribute('aria-invalid');actualizarPrev();uxMarca($('aImp'),'luz-pop');});
       if (p) {
         const k = clave(p.item, p.fecha);
         const responder = (v, t) => { D.cambios[k] = v; guardarDatos(); otraCantidad = false; aviso(t); pintarApp(); };
@@ -3121,7 +3241,7 @@ function guardarMovimiento() {
     D.ultimaCuenta = de; guardarDatos();
     if (document.activeElement) document.activeElement.blur();
     aviso('Traspaso apuntado: ' + nombreCta(de) + ' → ' + nombreCta(a) + ' ✓');
-    F = formVacio('traspaso'); entradaAbierta = false; pintarApp(); window.scrollTo(0,0); return;
+    F = formVacio('traspaso'); entradaAbierta = false; mintGuardado = true; pintarApp(); window.scrollTo(0,0); return;
   }
   // Ingreso extra grande (más del doble de tu semana): se pregunta qué hacer con él antes de guardarlo
   if (!gasto && !F.destinoListo && imp > umbralIngresoGrande()) return hojaIngresoGrande(r2(imp));
@@ -3166,7 +3286,7 @@ function guardarMovimiento() {
     : m.destino === 'objetivo' ? 'Sumado a «' + (o ? o.nombre : 'tu objetivo') + '» 🎯' : m.destino === 'repartir' ? 'Repartido hasta el ' + fechaLarga(m.hasta) + ' ✓' : 'Ingreso apuntado ✓';
   // Solo movimientos normales, sin operaciones colaterales (reparto, hucha, descuadre, objetivos).
   const reversible = !m.hucha && !m.repartirHasta && !m.destino && !F.descuadreVisto && !F.fondosVisto;
-  F = formVacio(F.tipo); entradaAbierta = false;
+  F = formVacio(F.tipo); entradaAbierta = false; mintGuardado = true;
   pintarApp(); window.scrollTo(0,0);
   if (reversible) confirmarMovimiento(m,texto); else aviso(texto);
 }
@@ -4068,7 +4188,8 @@ function montarArrastrePanel(asa,panel,velo,cerrar,umbral=140){
   asa.onpointerdown=e=>{
     if(e.button!==0||!e.isPrimary)return;
     const y=e.clientY,t=Date.now(),altura=Math.max(panel.offsetHeight,1);
-    let dy=0,frame=0;
+    let dy=0,frame=0,yPrev=y,tPrev=t,vel=0;
+    uxAnimaciones.get(panel)?.cancel();
     panel.classList.remove('mint-subir','hoja-entrada');
     panel.style.transition='none';
     if(velo){velo.classList.remove('hoja-entrada');velo.style.transition='none';}
@@ -4076,6 +4197,8 @@ function montarArrastrePanel(asa,panel,velo,cerrar,umbral=140){
     const pintar=()=>{frame=0;panel.style.transform='translate(-50%,'+dy+'px)';if(velo)velo.style.opacity=String(Math.max(0,1-dy/altura));};
     asa.onpointermove=ev=>{
       if(ev.pointerId!==e.pointerId)return;
+      const ahora=Date.now();
+      if(ahora-tPrev>16){vel=(ev.clientY-yPrev)/(ahora-tPrev);yPrev=ev.clientY;tPrev=ahora;}
       dy=Math.max(0,ev.clientY-y);
       if(!frame)frame=requestAnimationFrame(pintar);
     };
@@ -4085,12 +4208,13 @@ function montarArrastrePanel(asa,panel,velo,cerrar,umbral=140){
       if(frame)cancelAnimationFrame(frame);
       panel.style.removeProperty('transition');
       if(velo){velo.style.removeProperty('transition');velo.style.removeProperty('opacity');}
-      const cerrarYa=ev.type==='pointerup'&&(dy>Math.min(umbral,altura*.3)||(dy>40&&dy/Math.max(1,Date.now()-t)>.55));
+      const cerrarYa=ev.type==='pointerup'&&(dy>Math.min(umbral,altura*.3)||(dy>24&&Date.now()-tPrev<90&&vel>.55));
       if(cerrarYa){
         // El panel general continúa desde su posición actual con la transición de salida.
         cerrar(dy);
       }
       panel.style.removeProperty('transform');
+      if(!cerrarYa&&!velo&&dy>0)uxAnimar(panel,[{transform:'translate(-50%,'+dy+'px)'},{transform:'translate(-50%,0)'}],{duration:320,easing:'cubic-bezier(.32,.72,0,1)'});
     };
     asa.onpointerup=asa.onpointercancel=asa.onlostpointercapture=soltar;
   };
