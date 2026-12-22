@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const datos=(tipo)=>{const h=new Date().toLocaleDateString('sv-SE');return {version:1,creado:h,nombre:'Alex',periodo:'semana',sobrante:'siguiente',diaMes:1,inicial:200,ingresos:[],fijos:[],hoyNo:[],ahorro:null,objetivos:[],cuentas:[{id:'a',nombre:'Banco',emoji:'💳',saldo:200,saldoFecha:h,saldoEn:Date.now()}],catVersion:3,categorias:['Comida','Otros'],cambios:{},movimientos:[],deudas:[],ultimaCuenta:'a'};};
 async function abrir(page){const e=[];page.on('pageerror',x=>e.push(x.message));await page.addInitScript(d=>{if(!localStorage.getItem('presu'))localStorage.setItem('presu',JSON.stringify(d));},datos());await page.goto('/');await expect(page.locator('.hero .grande')).toContainText('200');return e;}
-test('anillo: parpadea, abre una sola vez y guarda un gasto',async({page})=>{
+test('anillo: respira, abre una sola vez y guarda un gasto',async({page})=>{
   const e=await abrir(page),antes=await page.evaluate(()=>localStorage.presu);
   await page.waitForTimeout(1000);
   await page.locator('#iAnillo').click();

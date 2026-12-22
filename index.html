@@ -997,17 +997,24 @@ body{max-width:460px}
 @keyframes luz-hecho{from{transform:scale(.3)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.mint-luz,.mint-onda,.importe.luz-pop,.mint-hecho svg{animation:none!important}.barra::before,.barra button.on svg{transition:none!important}}
 
-/* Anillo pulsable: abre Apuntar tras un parpadeo de luz (2 destellos suaves). */
+/* Anillo pulsable: abre Apuntar con una respiración suave de luz. */
 .mint-toque{position:absolute;left:50%;top:50%;width:84%;aspect-ratio:1;margin:-42% 0 0 -42%;z-index:3;border:0;padding:0;background:transparent!important;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mint-toque:focus-visible{outline:3px solid var(--luz);outline-offset:6px}
-.mint-dial{transition:scale 240ms var(--luz-muelle)}
-.mint-dial:has(.mint-toque[data-ux-press]){scale:.97;transition-duration:60ms}
+.mint-dial{transition:scale 420ms cubic-bezier(.3,0,.2,1)}
+.mint-dial:has(.mint-toque[data-ux-press]){scale:.985;transition-duration:140ms}
 @media(prefers-reduced-motion:reduce){.mint-dial{transition:none!important}.mint-dial:has(.mint-toque[data-ux-press]){scale:1}}
 /* Versión nueva lista: botón encima del menú, por debajo de los paneles. */
 #nuevaVersion{position:fixed;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:29;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 30px);padding:7px 7px 7px 16px;border-radius:18px;background:var(--toast-bg);color:var(--toast-txt);font-size:14px;animation:mint-scrim .24s ease both}
 #nuevaVersion button{min-height:44px;padding:0 16px;border:0;border-radius:13px;background:var(--acento);color:var(--acento-txt);font-weight:700;font-size:14px}
 body:not(:has(.barra)) #nuevaVersion,body:has(#deshacer.ver) #nuevaVersion,body:has(#aviso.ver) #nuevaVersion{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#nuevaVersion{animation:none}}
+/* Anillo de gastos: se dibuja al entrar, se transforma al cambiar de periodo y la parte elegida sale hacia fuera. */
+.app.tab-entrada .donut{animation:none}
+.donut .trozo{transition:opacity .22s ease,stroke-width .32s var(--luz-muelle),transform .32s var(--luz-muelle)}
+.donut .trozo.on{stroke-width:35;transform:translate(var(--sx,0),var(--sy,0))}
+@media(prefers-reduced-motion:reduce){.donut .trozo.on{transform:none}}
+/* El aviso con «Deshacer» no tapa el botón Guardar; vuelve al cerrar si aún está a tiempo. */
+body.mint-lock #deshacer{visibility:hidden}
 </style>
 </head>
 <body>
@@ -2469,9 +2476,12 @@ function guardarPantalla(zona){
   if(!zona)return;
   const k=zona.dataset.vista, anterior=estadoPantalla.get(zona);
   if(!anterior||anterior.cache!==cacheVista||anterior.clave!==clavePantalla(k)||anterior.nodos>900)return;
-  if(k==='inicio'&&(!zona.querySelector('#fApuntar')?.hidden||zona.querySelector('details[open]')||zona.querySelector('#pImporte')))return;
+  const panel=zona.querySelector('#fApuntar');
+  if(panel&&!panel.hidden)return;
+  if(k==='inicio'&&(zona.querySelector('details[open]')||zona.querySelector('#pImporte')))return;
   if(k==='resumen'&&resSel!==null)return; // el detalle interactivo conserva su comportamiento anterior
   if(zona.querySelector('.ux-seg-indicador,[data-ux-press]'))return;
+  if(k!=='inicio'){panel?.remove();zona.querySelector('#mintScrim')?.remove();}
   pantallasRecientes.delete(k);
   pantallasRecientes.set(k,zona);
   if(pantallasRecientes.size>3)pantallasRecientes.delete(pantallasRecientes.keys().next().value);
@@ -2484,7 +2494,7 @@ function recuperarPantalla(k){
   return meta?.cache===cacheVista&&meta.clave===clavePantalla(k)?nodo:null;
 }
 function pintarApp(conAnimacion, entrePestanas = false) {
-  if(vista!=='inicio')entradaAbierta=false;
+  if(!esPestana(vista))entradaAbierta=false;
   const y = window.scrollY;
   const raiz=$('raiz'), zona=raiz.querySelector(':scope > .app');
   let reutilizada=null;
@@ -2497,7 +2507,8 @@ function pintarApp(conAnimacion, entrePestanas = false) {
     return vista === 'inicio' ? vistaInicio() : vista === 'movimientos' ? vistaMovimientos() : vista === 'ajustes' ? vistaAjustes() : vista === 'calendario' ? vistaCalendario() : vista === 'games' ? vistaGames() : vistaResumen();
   });
   const saldoAnterior=zona?.dataset.vista===vista?uxSaldoAntes(zona):null;
-  const abierta=!!(vista==='inicio'&&entradaAbierta), panelAnterior=zona?.querySelector('#fApuntar');
+  const donutAnterior=vista==='resumen'&&zona?.dataset.vista==='resumen'?donutAntes(zona):null;
+  const abierta=!!entradaAbierta, panelAnterior=zona?.querySelector('#fApuntar');
   const guardado=mintGuardado;mintGuardado=false;
   document.querySelectorAll?.('.mint-fantasma').forEach(e=>e.remove());
   const scrollEntrada=panelAnterior&&!panelAnterior.hidden?panelAnterior.scrollTop:0;
@@ -2525,21 +2536,29 @@ function pintarApp(conAnimacion, entrePestanas = false) {
     const clave=clavePantalla(vista);
     if(clave!==null)estadoPantalla.set(actual,{cache:cacheVista,clave,nodos:actual.querySelectorAll('*').length});
   }
+  if(abierta)insertarEntrada();
   sincronizarEntrada(abierta);
   if(abierta&&$('fApuntar')){const panel=$('fApuntar');panel.scrollTop=scrollEntrada;if(!panel.contains(document.activeElement))panel.focus({preventScroll:true});}
   uxSaldoDespues(raiz.querySelector(':scope > .app'),saldoAnterior);
-  if(vista==='inicio'&&!abierta){prepararEntrada();estrenarInicio(raiz.querySelector(':scope > .app'));}
+  if(vista==='resumen'){
+    const z=raiz.querySelector(':scope > .app');
+    if(donutAnterior)donutTransformar(z,donutAnterior);else if(conAnimacion||zona?.dataset.vista==='resumen')donutDibujar(z);
+  }
+  if(esPestana(vista)&&!abierta)prepararEntrada();
+  if(vista==='inicio'&&!abierta)estrenarInicio(raiz.querySelector(':scope > .app'));
 }
 // Deja el panel colocado y medido cuando el móvil está libre, sin mostrarlo.
 let mintPreparar=0;
 function prepararEntrada(){
   clearTimeout(mintPreparar);
   mintPreparar=setTimeout(()=>{
+    if(entradaAbierta||document.hidden)return;
+    insertarEntrada();
     const panel=$('fApuntar'),vp=window.visualViewport;
     if(!panel||entradaAbierta||!panel.hidden||!panel.classList||document.hidden)return;
     if(vp&&panel.style)panel.style.setProperty('--mint-alto',Math.max(160,Math.floor(vp.height*.94))+'px');
     panel.classList.add('mint-lista');
-  },350);
+  },vista==='resumen'?950:vista==='inicio'?350:500);
 }
 // Tras guardar: el panel antiguo confirma y baja. No retrasa ni repite el guardado.
 let mintGuardado=false;
@@ -2556,7 +2575,7 @@ function despedirPanel(panel){
   const a=panel.animate([{transform:'translate(-50%,0)'},{transform:'translate(-50%,105%)'}],{duration:300,delay:230,easing:'cubic-bezier(.4,0,.7,.2)',fill:'both'});
   const fin=()=>caja.remove();a.finished.then(fin,fin);
 }
-// Toque en el anillo: parpadea y abre «Apuntar» en Gasto. No escribe datos.
+// Toque en el anillo: respira con luz y abre «Apuntar» en Gasto. No escribe datos.
 let mintToque=0;
 function apuntarDesdeAnillo(){
   if(mintToque||entradaAbierta)return;
@@ -2567,10 +2586,10 @@ function apuntarDesdeAnillo(){
     mostrarEntrada(true);
   };
   if(quieto||!dial){abrir();return;}
-  const o={duration:460,easing:'ease-in-out'};
-  uxAnimar(dial.querySelector('.mint-luz'),[{opacity:.5},{opacity:1},{opacity:.1},{opacity:1},{opacity:.4}],o);
-  uxAnimar(dial.querySelector('svg'),[{opacity:1},{opacity:1},{opacity:.4},{opacity:1},{opacity:1}],o);
-  mintToque=setTimeout(abrir,260);
+  // Una sola respiración de luz: crece despacio y se apaga. El anillo y la cifra no parpadean.
+  const luz=dial.querySelector('.mint-luz'),ahora=luz?Number(getComputedStyle(luz).opacity)||.4:.4;
+  uxAnimar(luz,[{opacity:ahora,transform:'scale(1)',easing:'cubic-bezier(.3,0,.3,1)'},{opacity:.85,transform:'scale(1.035)',offset:.4,easing:'cubic-bezier(.4,0,.4,1)'},{opacity:.5,transform:'scale(1)'}],{duration:1100});
+  mintToque=setTimeout(abrir,280);
 }
 // Solo al abrir la app: el anillo se llena y las tarjetas entran escalonadas. Las cifras salen ya puestas.
 let mintEstreno=false;
@@ -2585,6 +2604,31 @@ function estrenarInicio(zona){
   }
   [...zona.querySelectorAll('.inicio-metrica,.inicio-recientes,.hero-detalle,.simular-acceso')].slice(0,6).forEach((e,i)=>
     uxAnimar(e,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:280,delay:60+i*40,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'}));
+}
+// Anillo de gastos (Resumen). Solo dibuja: las cifras y los datos no cambian.
+const DONUT_L=2*Math.PI*78;
+function donutAntes(zona){
+  if(!zona||!zona.querySelectorAll||uxReducido())return null;
+  const m=new Map();zona.querySelectorAll('.donut .trozo').forEach(t=>m.set(t.dataset.k,[+t.dataset.d,+t.dataset.a]));
+  return m.size?m:null;
+}
+function donutDibujar(zona){
+  if(!zona||!zona.querySelectorAll||uxReducido())return;
+  const N=24;
+  zona.querySelectorAll('.donut .trozo').forEach(t=>{
+    const d=+t.dataset.d,a=+t.dataset.a,f=[];
+    // Un solo barrido para todo el anillo: cada parte empieza donde acaba la anterior.
+    for(let i=0;i<=N;i++){const e=1-Math.pow(1-i/N,3),v=Math.min(d,Math.max(0,e*DONUT_L-a));f.push({strokeDasharray:v.toFixed(2)+' '+(DONUT_L-v).toFixed(2),visibility:v>0?'visible':'hidden'});}
+    uxAnimar(t,f,{duration:800,easing:'linear'});
+  });
+}
+function donutTransformar(zona,antes){
+  if(!zona||!antes)return;
+  zona.querySelectorAll('.donut .trozo').forEach(t=>{
+    const d=+t.dataset.d,a=+t.dataset.a,[d0,a0]=antes.get(t.dataset.k)||[0,a];
+    if(Math.abs(d-d0)<.01&&Math.abs(a-a0)<.01)return;
+    uxAnimar(t,[{strokeDasharray:d0+' '+(DONUT_L-d0),strokeDashoffset:String(-a0)},{strokeDasharray:d+' '+(DONUT_L-d),strokeDashoffset:String(-a)}],{duration:480,easing:'cubic-bezier(.32,.72,0,1)'});
+  });
 }
 function ondaLuz(){
   const dial=document.querySelector('.mint-dial');if(!dial||uxReducido())return;
@@ -2651,7 +2695,8 @@ if(window.visualViewport){
   window.visualViewport.addEventListener('scroll',actualizarViewport,{passive:true});
 }
 function mostrarEntrada(abrir, enfocar=false, desdeArrastre=0){
-  if(vista!=='inicio'){if(!abrir)return;irA('inicio');}
+  if(!esPestana(vista)){if(!abrir)return;irA('inicio');}
+  if(abrir)insertarEntrada();
   const panel=$('fApuntar'),boton=$('iApuntar');
   if(!panel||!boton)return;
   entradaAbierta=abrir;
@@ -2730,6 +2775,130 @@ const MINT_ICONOS_CAT={
 function mintIconoCat(k){
   if(D.catEmoji&&D.catEmoji[k])return esc(emojiCat(k));
   return Object.prototype.hasOwnProperty.call(MINT_ICONOS_CAT,k)?`<svg viewBox="0 0 24 24" aria-hidden="true">${MINT_ICONOS_CAT[k]}</svg>`:esc(emojiCat(k));
+}
+// Datos de apoyo de Inicio y Apuntar: uno por copia de datos y fecha. No se usan para guardar.
+function derivadosInicio(h){
+  return memoVista('inicio:derivados',()=>{
+    let proximoCobro;
+    for(const it of D.ingresos)for(const f of fechasDe(it,masDias(h,1),masDias(h,366))){
+      if(!D.cambios[clave(it,f)]&&(!proximoCobro||f<proximoCobro))proximoCobro=f;
+    }
+    return {atajos:new Map(),ultimo:ultimoGasto(),proximoCobro,recientes:ultimosMovimientos(D.movimientos,h),tc:tocaCuadrar(),fg:tocaFinGastar()};
+  });
+}
+// Panel «Apuntar»: el mismo en las cuatro pestañas.
+function panelApuntar(c=calcularVista(D)){
+  const mes=D.periodo==='mes',h=hoyIso();
+  // Tarjeta «Apuntar»
+  if (F.tipo === 'traspaso' && D.cuentas.length < 2) F = formVacio('gasto');
+  const gasto = F.tipo === 'gasto', trasp = F.tipo === 'traspaso';
+  const chipsCta = (id, sel, quitar) => `<div class="chips" id="${id}">${D.cuentas.map(k =>
+    `<button class="chip ${sel === k.id ? 'on' : ''} ${quitar === k.id ? 'apagado' : ''}" data-v="${esc(k.id)}" aria-pressed="${sel === k.id}" ${quitar === k.id ? 'disabled' : ''}>${k.emoji} ${esc(k.nombre)}</button>`).join('')}</div>`;
+  const derivados=derivadosInicio(h);
+  if(!derivados.atajos.has(F.tipo))derivados.atajos.set(F.tipo,listaAtajos(F.tipo));
+  const atajos=derivados.atajos.get(F.tipo),ultimo=F.tipo==='gasto'?derivados.ultimo:null;
+  const hucha = gasto && c.hucha !== null;
+  return {
+    html:`    <div class="mint-scrim" id="mintScrim" ${entradaAbierta ? '' : 'hidden'} aria-hidden="true"></div>
+    <div class="tarjeta apuntar" id="fApuntar" role="dialog" aria-modal="true" aria-labelledby="iTituloApuntar" tabindex="-1" ${entradaAbierta ? '' : 'hidden'}>
+      <div class="mint-asa" aria-hidden="true"></div>
+      <div class="cab-tarjeta"><h2 class="tit-tarjeta" id="iTituloApuntar">Nuevo movimiento</h2><button class="enlace entrada-cerrar" type="button" id="aCerrar" aria-label="Cerrar formulario de movimiento">Cerrar</button></div>
+      ${seg('aTipo', D.cuentas.length > 1 ? [['gasto', 'Gasto'], ['ingreso', 'Ingreso'], ['traspaso', 'Traspaso']] : [['gasto', 'Gasto'], ['ingreso', 'Ingreso extra']], F.tipo)}
+      ${atajos.length || ultimo ? `<div class="atajos" id="aAtajos">${ultimo ? `<button class="chip repetir" id="aRepetir" aria-label="Repetir el último gasto">↻ Repetir ${emojiCat(ultimo.cat || 'Otros')} ${esc(ultimo.desc)} · ${eur(ultimo.importe)}</button>` : ''}${atajos.map((m, i) => `<button class="chip" data-i="${i}">${m.cat ? emojiCat(m.cat) : '💶'} ${esc(m.desc)}</button>`).join('')}</div>` : ''}
+      <label class="sr-only" for="aImp">Importe en euros</label>
+      <input id="aImp" aria-label="Importe del movimiento en euros" aria-describedby="aError" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(F.importe)}">
+      <p class="entrada-error" id="aError" role="status" hidden></p>
+      <div class="mint-presets" aria-label="Importes rápidos">${[10,25,50].map(n=>`<button type="button" data-importe="${n}" aria-pressed="${num(F.importe)===n}">${n} €</button>`).join('')}</div>
+      ${gasto ? `<div class="cats-desliza" id="aCats">${D.categorias.map(k =>
+        `<button class="cat-t ${F.cat === k ? 'on' : ''} ${k.length > 10 ? 'largo' : ''}" data-v="${esc(k)}" aria-pressed="${F.cat === k}"><span class="cat-e" aria-hidden="true">${mintIconoCat(k)}</span><span class="cat-n">${esc(k)}</span></button>`).join('')}<button class="cat-t cat-mas" id="aCatMas" aria-label="Nueva categoría"><span class="cat-e">＋</span></button></div>` : ''}
+      ${trasp ? `<p class="nota" style="margin:2px 2px 0;text-align:center">Pasar dinero de una cuenta a otra (ej: sacar del cajero). No cambia lo que te queda.</p>
+        <div class="etq">¿De dónde sale?</div>${chipsCta('aDe', F.cuenta)}
+        <div class="etq">¿A dónde va?</div>${chipsCta('aA', F.a, F.cuenta)}`
+      : `<label class="etq entrada-concepto" for="aDesc">Concepto (opcional)</label><input id="aDesc" aria-label="Concepto del movimiento" class="texto campo" type="text" maxlength="40" enterkeyhint="done" autocomplete="off"
+        placeholder="${gasto ? '¿En qué? (ej: café)' : '¿De qué? (ej: bizum de Pau)'}" value="${esc(F.desc)}">
+      ${D.cuentas.length > 1 ? `<div class="etq">${gasto ? '¿Con qué has pagado?' : '¿Dónde te ha llegado?'}</div>${chipsCta('aCuentas', F.cuenta)}` : ''}`}
+      <div class="fila"><span>📅 ${textoFecha(F.fecha)}</span><button class="enlace" id="aCambiarFecha">${F.verFecha ? 'Listo' : 'Cambiar'}</button></div>
+      ${F.verFecha ? `<input id="aFecha" aria-label="Fecha del movimiento" class="texto campo" type="date" min="${fechaMin()}" max="${fechaMax()}" value="${F.fecha || h}">${notaFecha()}` : ''}
+      ${hucha ? `<div class="fila"><span>🐷 Pagar con la hucha<small>Te quedan ${eur(c.hucha)} · no cuenta ${mes ? 'este mes' : 'esta semana'}</small></span>
+        <button class="interruptor ${F.hucha ? 'on' : ''}" id="aHucha" role="switch" aria-checked="${F.hucha}" aria-label="Pagar con la hucha"></button></div>` : ''}
+      <button class="boton" id="bGuardar">${trasp ? 'Guardar traspaso' : gasto ? (F.hucha ? 'Pagar con la hucha' : 'Guardar gasto') : 'Guardar ingreso'}</button>
+      <p class="prev-gasto" id="iPrevGasto" aria-live="polite"></p>
+      ${gasto && !F.hucha ? '<button class="boton contorno" id="bDividir">👥 Dividir o apuntar deuda</button>' : ''}
+    </div>
+`,
+    montar(){
+      $('aCerrar').onclick = () => mostrarEntrada(false);
+      const asa=$('fApuntar').querySelector('.mint-asa');
+      montarArrastrePanel(asa,$('fApuntar'),null,dy=>mostrarEntrada(false,false,dy),110);
+      const actualizarPrev = () => {
+        const n = num(F.importe), f = F.fecha || h;
+        document.querySelectorAll('.mint-presets [data-importe]').forEach(b=>b.setAttribute('aria-pressed',String(n===+b.dataset.importe)));
+        $('iPrevGasto').textContent = F.tipo === 'gasto' && !F.hucha && Number.isFinite(n) && r2(n)>0 && f>=c.ini && f<=c.fin
+          ? 'Si es un gasto normal, te quedarían ' + eur(r2(c.queda-r2(n))) : '';
+      };
+      actualizarPrev();
+      document.querySelectorAll('.mint-presets [data-importe]').forEach(b=>b.onclick=()=>{F.importe=String(b.dataset.importe);$('aImp').value=F.importe;$('aError').hidden=true;$('aImp').removeAttribute('aria-invalid');actualizarPrev();uxMarca($('aImp'),'luz-pop');});
+      segmento('aTipo', v => { if (v === F.tipo) return; F = cambiarTipoEntrada(F, v); pintarApp(); });
+      $('aImp').oninput = e => { F.importe = e.target.value; $('aError').hidden = true; $('aImp').removeAttribute('aria-invalid'); actualizarPrev(); };
+      if ($('aDesc')) $('aDesc').oninput = e => { F.desc = e.target.value; };
+      // Traspaso: de dónde y a dónde (si eliges la misma, se cambia la otra)
+      document.querySelectorAll('#aDe .chip').forEach(b => b.onclick = () => {
+        F.cuenta = b.dataset.v;
+        if (F.a === F.cuenta) F.a = (D.cuentas.find(k => k.id !== F.cuenta) || {}).id;
+        pintarApp();
+      });
+      document.querySelectorAll('#aA .chip').forEach(b => b.onclick = () => {
+        if (b.dataset.v === F.cuenta) return aviso('Elige otra cuenta: es la misma de la que sale');
+        F.a = b.dataset.v; pintarApp();
+      });
+      // Categorías: se marcan sin volver a pintar (así la fila no salta al principio)
+      document.querySelectorAll('#aCats .cat-t[data-v]').forEach(b => b.onclick = () => {
+        F.cat = F.cat === b.dataset.v ? '' : b.dataset.v;
+        document.querySelectorAll('#aCats .cat-t[data-v]').forEach(x => { x.classList.toggle('on', x.dataset.v === F.cat); x.setAttribute('aria-pressed',String(x.dataset.v === F.cat)); });
+      });
+      // ＋ verde al final: crear una categoría sin salir de Apuntar (lo escrito se queda y la nueva sale marcada)
+      if ($('aCatMas')) $('aCatMas').onclick = () => hojaCategoria(null, n => { F.cat = n; pintarApp(); });
+      const catOn = document.querySelector('#aCats .cat-t.on');
+      if (catOn && entradaAbierta) $('aCats').scrollLeft = Math.max(0, catOn.offsetLeft - $('aCats').clientWidth / 2 + catOn.offsetWidth / 2);
+      document.querySelectorAll('#aCuentas .chip').forEach(b => b.onclick = () => {
+        F.cuenta = b.dataset.v;
+        document.querySelectorAll('#aCuentas .chip').forEach(x=>{const sel=x.dataset.v===F.cuenta;x.classList.toggle('on',sel);x.setAttribute('aria-pressed',String(sel));});
+      });
+      // ↻ Repetir: vuelve a apuntar el último gasto igual (hoy), con «Deshacer» por si te equivocas
+      if ($('aRepetir')) $('aRepetir').onclick = () => {
+        F = Object.assign(formVacio('gasto'), { importe: fmtImporte(ultimo.importe), desc: ultimo.desc, cat: ultimo.cat || 'Otros', cuenta: cuentaApp(ultimo.cuenta) });
+        guardarMovimiento();
+      };
+      document.querySelectorAll('#aAtajos .chip[data-i]').forEach(b => b.onclick = () => {
+        const m = atajos[+b.dataset.i]; F.desc = m.desc; F.cat = m.cat || ''; F.cuenta = cuentaApp(m.cuenta);
+        pintarApp(); $('aImp').focus();
+      });
+      $('aCambiarFecha').onclick = () => {
+        F.verFecha = !F.verFecha; pintarApp();
+        if (F.verFecha) { const i = $('aFecha'); i.focus(); try { i.showPicker(); } catch (e) {} }
+      };
+      // Al elegir fecha no se cierra (en iPhone la rueda va cambiando); se cierra con «Listo»
+      if ($('aFecha')) $('aFecha').onchange = $('aFecha').oninput = e => {
+        const v = e.target.value;
+        if (!v || v < fechaMin() || v > fechaMax()) return;
+        F.fecha = v === h ? '' : v; actualizarPrev();
+        document.querySelector('#fApuntar .fila span').textContent = '📅 ' + textoFecha(F.fecha);
+      };
+      if ($('aHucha')) $('aHucha').onclick = () => { F.hucha = !F.hucha; pintarApp(); };
+      $('bGuardar').onclick = guardarMovimiento;
+      // Lo escrito en Apuntar pasa a la deuda (y al guardarla se vacía Apuntar: tu parte ya se apunta como gasto)
+      if ($('bDividir')) $('bDividir').onclick = () => hojaNuevaDeuda({ importe: F.importe, desc: F.desc, cat: F.cat, cuenta: F.cuenta, fecha: F.fecha,
+        alGuardar: () => { F = formVacio('gasto'); entradaAbierta = false; } });
+    }
+  };
+}
+const esPestana=v=>PESTANAS.some(([k])=>k===v);
+// Fuera de Inicio el panel se añade cuando hace falta, para no frenar el cambio de pestaña.
+function insertarEntrada(){
+  const zona=$('raiz')?.querySelector(':scope > .app');
+  if($('fApuntar')||!zona||!esPestana(zona.dataset.vista))return;
+  const panel=conCacheVista(()=>panelApuntar());
+  zona.insertAdjacentHTML('beforeend',panel.html);panel.montar();
 }
 function vistaInicio() {
   const c = calcularVista(D), mes = D.periodo === 'mes', h = hoyIso();
@@ -2827,22 +2996,7 @@ function vistaInicio() {
   const tarjetaObj = objHecho ? `<div class="tarjeta cuadra-aviso"><div class="ca-txt"><b>🎉 ¡Ya tienes los ${eur(objHecho.meta)} de ${esc(objHecho.nombre)}!</b>
       <span>Lo has conseguido ${objHecho.emoji || '🎯'}. Cuando lo compres, pulsa «Usar el dinero» y se apunta solo.</span></div>
       <div class="ca-bot"><button class="mini-b si" id="iObj">Usar el dinero</button><button class="mini-b" id="iObjNo">Más tarde</button></div></div>` : '';
-  // Tarjeta «Apuntar»
-  if (F.tipo === 'traspaso' && D.cuentas.length < 2) F = formVacio('gasto');
-  const gasto = F.tipo === 'gasto', trasp = F.tipo === 'traspaso';
-  const chipsCta = (id, sel, quitar) => `<div class="chips" id="${id}">${D.cuentas.map(k =>
-    `<button class="chip ${sel === k.id ? 'on' : ''} ${quitar === k.id ? 'apagado' : ''}" data-v="${esc(k.id)}" aria-pressed="${sel === k.id}" ${quitar === k.id ? 'disabled' : ''}>${k.emoji} ${esc(k.nombre)}</button>`).join('')}</div>`;
-  // Un único bloque de derivados visuales por snapshot/fecha. No se usa para guardar ni simular.
-  const derivados=memoVista('inicio:derivados',()=>{
-    let proximoCobro;
-    for(const it of D.ingresos)for(const f of fechasDe(it,masDias(h,1),masDias(h,366))){
-      if(!D.cambios[clave(it,f)]&&(!proximoCobro||f<proximoCobro))proximoCobro=f;
-    }
-    return {atajos:new Map(),ultimo:ultimoGasto(),proximoCobro,recientes:ultimosMovimientos(D.movimientos,h),tc:tocaCuadrar(),fg:tocaFinGastar()};
-  });
-  if(!derivados.atajos.has(F.tipo))derivados.atajos.set(F.tipo,listaAtajos(F.tipo));
-  const atajos=derivados.atajos.get(F.tipo),ultimo=F.tipo==='gasto'?derivados.ultimo:null;
-  const hucha = gasto && c.hucha !== null;
+  const panel=panelApuntar(c), derivados=derivadosInicio(h);
   const diasRestantes = Math.max(1, Math.round((aUTC(c.fin) - aUTC(h)) / 864e5) + 1);
   const proximoCobro=derivados.proximoCobro, diasCobro=proximoCobro?Math.round((aUTC(proximoCobro)-aUTC(h))/864e5):null;
   const recientes=derivados.recientes,tcA=derivados.tc,fgA=derivados.fg;
@@ -2863,33 +3017,7 @@ function vistaInicio() {
       <div class="hero-progreso"><span>Gastado: ${eur(r2(c.gastado-prog))}${prog?' · + programado':''}</span><span>Presupuesto: ${eur(c.total)}</span></div>
       ${espera ? `<div class="hero-espera">Cuando llegue ${esc(espera.txt)}: <b>${eur(espera.queda)}</b> · pendiente de confirmar</div>` : ''}
     </div>
-    <div class="mint-scrim" id="mintScrim" ${entradaAbierta ? '' : 'hidden'} aria-hidden="true"></div>
-    <div class="tarjeta apuntar" id="fApuntar" role="dialog" aria-modal="true" aria-labelledby="iTituloApuntar" tabindex="-1" ${entradaAbierta ? '' : 'hidden'}>
-      <div class="mint-asa" aria-hidden="true"></div>
-      <div class="cab-tarjeta"><h2 class="tit-tarjeta" id="iTituloApuntar">Nuevo movimiento</h2><button class="enlace entrada-cerrar" type="button" id="aCerrar" aria-label="Cerrar formulario de movimiento">Cerrar</button></div>
-      ${seg('aTipo', D.cuentas.length > 1 ? [['gasto', 'Gasto'], ['ingreso', 'Ingreso'], ['traspaso', 'Traspaso']] : [['gasto', 'Gasto'], ['ingreso', 'Ingreso extra']], F.tipo)}
-      ${atajos.length || ultimo ? `<div class="atajos" id="aAtajos">${ultimo ? `<button class="chip repetir" id="aRepetir" aria-label="Repetir el último gasto">↻ Repetir ${emojiCat(ultimo.cat || 'Otros')} ${esc(ultimo.desc)} · ${eur(ultimo.importe)}</button>` : ''}${atajos.map((m, i) => `<button class="chip" data-i="${i}">${m.cat ? emojiCat(m.cat) : '💶'} ${esc(m.desc)}</button>`).join('')}</div>` : ''}
-      <label class="sr-only" for="aImp">Importe en euros</label>
-      <input id="aImp" aria-label="Importe del movimiento en euros" aria-describedby="aError" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(F.importe)}">
-      <p class="entrada-error" id="aError" role="status" hidden></p>
-      <div class="mint-presets" aria-label="Importes rápidos">${[10,25,50].map(n=>`<button type="button" data-importe="${n}" aria-pressed="${num(F.importe)===n}">${n} €</button>`).join('')}</div>
-      ${gasto ? `<div class="cats-desliza" id="aCats">${D.categorias.map(k =>
-        `<button class="cat-t ${F.cat === k ? 'on' : ''} ${k.length > 10 ? 'largo' : ''}" data-v="${esc(k)}" aria-pressed="${F.cat === k}"><span class="cat-e" aria-hidden="true">${mintIconoCat(k)}</span><span class="cat-n">${esc(k)}</span></button>`).join('')}<button class="cat-t cat-mas" id="aCatMas" aria-label="Nueva categoría"><span class="cat-e">＋</span></button></div>` : ''}
-      ${trasp ? `<p class="nota" style="margin:2px 2px 0;text-align:center">Pasar dinero de una cuenta a otra (ej: sacar del cajero). No cambia lo que te queda.</p>
-        <div class="etq">¿De dónde sale?</div>${chipsCta('aDe', F.cuenta)}
-        <div class="etq">¿A dónde va?</div>${chipsCta('aA', F.a, F.cuenta)}`
-      : `<label class="etq entrada-concepto" for="aDesc">Concepto (opcional)</label><input id="aDesc" aria-label="Concepto del movimiento" class="texto campo" type="text" maxlength="40" enterkeyhint="done" autocomplete="off"
-        placeholder="${gasto ? '¿En qué? (ej: café)' : '¿De qué? (ej: bizum de Pau)'}" value="${esc(F.desc)}">
-      ${D.cuentas.length > 1 ? `<div class="etq">${gasto ? '¿Con qué has pagado?' : '¿Dónde te ha llegado?'}</div>${chipsCta('aCuentas', F.cuenta)}` : ''}`}
-      <div class="fila"><span>📅 ${textoFecha(F.fecha)}</span><button class="enlace" id="aCambiarFecha">${F.verFecha ? 'Listo' : 'Cambiar'}</button></div>
-      ${F.verFecha ? `<input id="aFecha" aria-label="Fecha del movimiento" class="texto campo" type="date" min="${fechaMin()}" max="${fechaMax()}" value="${F.fecha || h}">${notaFecha()}` : ''}
-      ${hucha ? `<div class="fila"><span>🐷 Pagar con la hucha<small>Te quedan ${eur(c.hucha)} · no cuenta ${mes ? 'este mes' : 'esta semana'}</small></span>
-        <button class="interruptor ${F.hucha ? 'on' : ''}" id="aHucha" role="switch" aria-checked="${F.hucha}" aria-label="Pagar con la hucha"></button></div>` : ''}
-      <button class="boton" id="bGuardar">${trasp ? 'Guardar traspaso' : gasto ? (F.hucha ? 'Pagar con la hucha' : 'Guardar gasto') : 'Guardar ingreso'}</button>
-      <p class="prev-gasto" id="iPrevGasto" aria-live="polite"></p>
-      ${gasto && !F.hucha ? '<button class="boton contorno" id="bDividir">👥 Dividir o apuntar deuda</button>' : ''}
-    </div>
-    <div class="inicio-metricas">
+${panel.html}    <div class="inicio-metricas">
       <div class="tarjeta inicio-metrica"><span>Disponible por día</span><b>${eur(Math.max(0,c.queda) / diasRestantes)}</b><small>${diasRestantes} ${diasRestantes===1?'día restante':'días restantes'}</small></div>
       <div class="tarjeta inicio-metrica"><span>Próximo cobro previsto</span><b>${diasCobro===null?'Sin fecha':diasCobro===1?'Mañana':diasCobro+' días'}</b><small>${proximoCobro?fechaCorta(proximoCobro):'No hay cobros programados'}</small></div>
     </div>
@@ -2928,21 +3056,11 @@ function vistaInicio() {
     html,
     montar() {
       if ($('bApplePay')) $('bApplePay').onclick = traerApplePay;
-      $('aCerrar').onclick = () => mostrarEntrada(false);
       if ($('iAnillo')) $('iAnillo').onclick = apuntarDesdeAnillo;
-      const asa=$('fApuntar').querySelector('.mint-asa');
-      montarArrastrePanel(asa,$('fApuntar'),null,dy=>mostrarEntrada(false,false,dy),110);
+      panel.montar();
       $('iSimular').onclick = hojaSimularCompra;
       if ($('iRecientes')) $('iRecientes').onclick = () => { movIni = null; movFiltro = { q: '', tipo: '', cuenta: '' }; irA('movimientos'); };
       document.querySelectorAll('.inicio-recientes .mov').forEach(el => { el.onclick = () => hojaMovimiento(el.dataset.id); activarFila(el); });
-      const actualizarPrev = () => {
-        const n = num(F.importe), f = F.fecha || h;
-        document.querySelectorAll('.mint-presets [data-importe]').forEach(b=>b.setAttribute('aria-pressed',String(n===+b.dataset.importe)));
-        $('iPrevGasto').textContent = F.tipo === 'gasto' && !F.hucha && Number.isFinite(n) && r2(n)>0 && f>=c.ini && f<=c.fin
-          ? 'Si es un gasto normal, te quedarían ' + eur(r2(c.queda-r2(n))) : '';
-      };
-      actualizarPrev();
-      document.querySelectorAll('.mint-presets [data-importe]').forEach(b=>b.onclick=()=>{F.importe=String(b.dataset.importe);$('aImp').value=F.importe;$('aError').hidden=true;$('aImp').removeAttribute('aria-invalid');actualizarPrev();uxMarca($('aImp'),'luz-pop');});
       if (p) {
         const k = clave(p.item, p.fecha);
         const responder = (v, t) => { D.cambios[k] = v; guardarDatos(); otraCantidad = false; aviso(t); pintarApp(); };
@@ -2956,54 +3074,6 @@ function vistaInicio() {
           siEraLoQueSobraba(p.item, p.fecha, r2(n), () => responder(llegada(r2(n)), 'Sumado: +' + eur(n)));
         };
       }
-      segmento('aTipo', v => { if (v === F.tipo) return; F = cambiarTipoEntrada(F, v); pintarApp(); });
-      $('aImp').oninput = e => { F.importe = e.target.value; $('aError').hidden = true; $('aImp').removeAttribute('aria-invalid'); actualizarPrev(); };
-      if ($('aDesc')) $('aDesc').oninput = e => { F.desc = e.target.value; };
-      // Traspaso: de dónde y a dónde (si eliges la misma, se cambia la otra)
-      document.querySelectorAll('#aDe .chip').forEach(b => b.onclick = () => {
-        F.cuenta = b.dataset.v;
-        if (F.a === F.cuenta) F.a = (D.cuentas.find(k => k.id !== F.cuenta) || {}).id;
-        pintarApp();
-      });
-      document.querySelectorAll('#aA .chip').forEach(b => b.onclick = () => {
-        if (b.dataset.v === F.cuenta) return aviso('Elige otra cuenta: es la misma de la que sale');
-        F.a = b.dataset.v; pintarApp();
-      });
-      // Categorías: se marcan sin volver a pintar (así la fila no salta al principio)
-      document.querySelectorAll('#aCats .cat-t[data-v]').forEach(b => b.onclick = () => {
-        F.cat = F.cat === b.dataset.v ? '' : b.dataset.v;
-        document.querySelectorAll('#aCats .cat-t[data-v]').forEach(x => { x.classList.toggle('on', x.dataset.v === F.cat); x.setAttribute('aria-pressed',String(x.dataset.v === F.cat)); });
-      });
-      // ＋ verde al final: crear una categoría sin salir de Apuntar (lo escrito se queda y la nueva sale marcada)
-      if ($('aCatMas')) $('aCatMas').onclick = () => hojaCategoria(null, n => { F.cat = n; pintarApp(); });
-      const catOn = document.querySelector('#aCats .cat-t.on');
-      if (catOn && entradaAbierta) $('aCats').scrollLeft = Math.max(0, catOn.offsetLeft - $('aCats').clientWidth / 2 + catOn.offsetWidth / 2);
-      document.querySelectorAll('#aCuentas .chip').forEach(b => b.onclick = () => {
-        F.cuenta = b.dataset.v;
-        document.querySelectorAll('#aCuentas .chip').forEach(x=>{const sel=x.dataset.v===F.cuenta;x.classList.toggle('on',sel);x.setAttribute('aria-pressed',String(sel));});
-      });
-      // ↻ Repetir: vuelve a apuntar el último gasto igual (hoy), con «Deshacer» por si te equivocas
-      if ($('aRepetir')) $('aRepetir').onclick = () => {
-        F = Object.assign(formVacio('gasto'), { importe: fmtImporte(ultimo.importe), desc: ultimo.desc, cat: ultimo.cat || 'Otros', cuenta: cuentaApp(ultimo.cuenta) });
-        guardarMovimiento();
-      };
-      document.querySelectorAll('#aAtajos .chip[data-i]').forEach(b => b.onclick = () => {
-        const m = atajos[+b.dataset.i]; F.desc = m.desc; F.cat = m.cat || ''; F.cuenta = cuentaApp(m.cuenta);
-        pintarApp(); $('aImp').focus();
-      });
-      $('aCambiarFecha').onclick = () => {
-        F.verFecha = !F.verFecha; pintarApp();
-        if (F.verFecha) { const i = $('aFecha'); i.focus(); try { i.showPicker(); } catch (e) {} }
-      };
-      // Al elegir fecha no se cierra (en iPhone la rueda va cambiando); se cierra con «Listo»
-      if ($('aFecha')) $('aFecha').onchange = $('aFecha').oninput = e => {
-        const v = e.target.value;
-        if (!v || v < fechaMin() || v > fechaMax()) return;
-        F.fecha = v === h ? '' : v; actualizarPrev();
-        document.querySelector('#fApuntar .fila span').textContent = '📅 ' + textoFecha(F.fecha);
-      };
-      if ($('aHucha')) $('aHucha').onclick = () => { F.hucha = !F.hucha; pintarApp(); };
-      $('bGuardar').onclick = guardarMovimiento;
       if ($('iDeudas')) $('iDeudas').onclick = hojaDeudas;
       if ($('iCopia')) $('iCopia').onclick = hacerCopia;
       if ($('iAlargar')) $('iAlargar').onclick = () => hojaAlargar(fgA);
@@ -3039,9 +3109,6 @@ function vistaInicio() {
       if ($('iCuadrarMes')) $('iCuadrarMes').onclick = () => { D.cuadreMensual = true; D.cuadreAplazado = masDias(hoyIso(), 27); guardarDatos(); aviso('Vale: te lo preguntaremos una vez al mes'); pintarApp(); };
       // (q10) si lo cierras 3 veces seguidas, una vez al mes
       if ($('iCopiaNo')) $('iCopiaNo').onclick = () => { D.copiaNoes = (D.copiaNoes || 0) + 1; const mesC = D.copiaNoes >= 3; D.copiaCallada = masDias(hoyIso(), mesC ? 30 : DIAS_AVISO_COPIA); guardarDatos(); aviso(mesC ? 'Te lo recordaremos dentro de un mes' : 'Te lo recordaremos en 2 semanas'); pintarApp(); };
-      // Lo escrito en Apuntar pasa a la deuda (y al guardarla se vacía Apuntar: tu parte ya se apunta como gasto)
-      if ($('bDividir')) $('bDividir').onclick = () => hojaNuevaDeuda({ importe: F.importe, desc: F.desc, cat: F.cat, cuenta: F.cuenta, fecha: F.fecha,
-        alGuardar: () => { F = formVacio('gasto'); entradaAbierta = false; } });
     }
   };
 }
@@ -3246,7 +3313,7 @@ function guardarMovimiento() {
     D.ultimaCuenta = de; guardarDatos();
     if (document.activeElement) document.activeElement.blur();
     aviso('Traspaso apuntado: ' + nombreCta(de) + ' → ' + nombreCta(a) + ' ✓');
-    F = formVacio('traspaso'); entradaAbierta = false; mintGuardado = true; pintarApp(); window.scrollTo(0,0); return;
+    F = formVacio('traspaso'); entradaAbierta = false; mintGuardado = true; pintarApp(); if (vista === 'inicio') window.scrollTo(0,0); return;
   }
   // Ingreso extra grande (más del doble de tu semana): se pregunta qué hacer con él antes de guardarlo
   if (!gasto && !F.destinoListo && imp > umbralIngresoGrande()) return hojaIngresoGrande(r2(imp));
@@ -3292,7 +3359,7 @@ function guardarMovimiento() {
   // Solo movimientos normales, sin operaciones colaterales (reparto, hucha, descuadre, objetivos).
   const reversible = !m.hucha && !m.repartirHasta && !m.destino && !F.descuadreVisto && !F.fondosVisto;
   F = formVacio(F.tipo); entradaAbierta = false; mintGuardado = true;
-  pintarApp(); window.scrollTo(0,0);
+  pintarApp(); if (vista === 'inicio') window.scrollTo(0,0);
   if (reversible) confirmarMovimiento(m,texto); else aviso(texto);
 }
 
@@ -4699,7 +4766,7 @@ function svgDonut(grupos, total) {
   let acc = 0;
   const trozos = grupos.map((g, i) => {
     const largo = g.v / total * L, d = Math.max(0.01, largo - hueco);
-    const t = `<circle class="trozo" data-i="${i}" cx="100" cy="100" r="${R}" fill="none" stroke="${g.color}" stroke-width="30" stroke-dasharray="${d.toFixed(2)} ${(L - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}"/>`;
+    const t = `<circle class="trozo" data-i="${i}" data-k="${esc(g.k)}" data-d="${d.toFixed(2)}" data-a="${acc.toFixed(2)}" style="--sx:${(5*Math.cos((acc+d/2)/L*2*Math.PI)).toFixed(2)}px;--sy:${(5*Math.sin((acc+d/2)/L*2*Math.PI)).toFixed(2)}px" cx="100" cy="100" r="${R}" fill="none" stroke="${g.color}" stroke-width="30" stroke-dasharray="${d.toFixed(2)} ${(L - d).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}"/>`;
     acc += largo; return t;
   }).join('');
   return `<svg class="donut" viewBox="0 0 200 200" role="img" aria-label="Gasto por categoría"><g transform="rotate(-90 100 100)">${trozos}</g></svg>`;
@@ -4830,9 +4897,9 @@ function vistaResumen() {
 
       ${ahorros.length ? `<div class="tarjeta"><div class="tit-tarjeta">Tus ahorros</div>${ahorros.map(fila).join('')}</div>` : ''}
 
-      ${tarjetaObjetivos(c)}
+      ${objetivosVivos().length ? tarjetaObjetivos(c) : ''}
 
-      <div class="tarjeta">
+      <div class="tarjeta" id="rBanco">
         <div class="cab-tarjeta"><div class="tit-tarjeta">Deberías tener</div></div>
         ${conSaldo.length ? saldos.map(x => fila([x.k.emoji, esc(x.k.nombre),
             x.s === null ? 'Sin saldo puesto' : 'Desde el ' + fechaCorta(x.k.saldoFecha) + (huchaEnCuenta(x.k.id, c) ? ' · incluye 🐷 ' + eur(huchaEnCuenta(x.k.id, c)) + ' de la hucha' : ''), x.s === null ? '—' : `<span class="${x.s < 0 ? 'neg' : ''}">${eur(x.s)}</span>`])).join('')
@@ -4842,6 +4909,8 @@ function vistaResumen() {
           : `<p class="nota" style="margin:0 0 12px">Pon cuánto tienes ahora en ${D.cuentas.length > 1 ? 'cada cuenta' : D.cuentas[0] ? esc(D.cuentas[0].nombre) : 'tu cuenta'} y Pre$u te dirá cuánto deberías tener, para comprobar que no se te olvida apuntar nada.</p>
              <button class="boton contorno" id="rSaldos">Poner lo que tengo</button>`}
       </div>
+
+      ${objetivosVivos().length ? '' : tarjetaObjetivos(c)}
 
 `,
     montar() {
