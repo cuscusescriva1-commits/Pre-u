@@ -1015,6 +1015,67 @@ body:not(:has(.barra)) #nuevaVersion,body:has(#deshacer.ver) #nuevaVersion,body:
 @media(prefers-reduced-motion:reduce){.donut .trozo.on{transform:none}}
 /* El aviso con «Deshacer» no tapa el botón Guardar; vuelve al cerrar si aún está a tiempo. */
 body.mint-lock #deshacer{visibility:hidden}
+/* 23/12: menú más bajo. La raya del iPhone ocupa unos 13 px: no hace falta dejar libre toda la zona de abajo. */
+:root{--nav-pie:max(6px,calc(env(safe-area-inset-bottom) - 14px));--nav-alto:calc(58px + var(--nav-pie))}
+.barra{--nav-p:6px;padding:6px 8px var(--nav-pie);border-radius:22px 22px 0 0}
+.barra::before{left:8px;width:calc((100% - 16px)/5);height:50px;border-radius:16px}
+.barra button,.barra .mint-apuntar{min-height:50px;height:50px;padding:0 1px;gap:4px;justify-content:center;border-radius:16px}
+.barra .mint-apuntar{gap:3px}
+.barra .mint-apuntar .mint-mas{width:50px;height:32px;border-radius:14px}
+.barra .mint-apuntar svg{width:23px;height:23px}
+.app{padding-bottom:calc(var(--nav-alto) + 24px)}
+:root,.app{scroll-padding-bottom:calc(var(--nav-alto) + 12px)}
+#aviso,#deshacer,#nuevaVersion{bottom:calc(var(--nav-alto) + 12px)}
+/* 23/12: calendario «Tu dinero» */
+.app .cl{--luz-c:88,231,158;padding:12px 16px 15px;margin-bottom:14px}
+.app .cl[data-neg]{--luz-c:239,159,39}
+.cl-cab{display:flex;align-items:center;gap:6px;min-height:44px}
+.cl-cab h2{flex:1;margin:0;font-size:19px;font-weight:750;letter-spacing:-.03em}
+.cl-cab button{width:44px;height:44px;border:0;border-radius:50%;background:var(--campo);color:var(--txt);display:grid;place-items:center;flex:none;font:inherit}
+.cl-cab button:disabled{opacity:.3}
+.cl-cab .cal-hoy{width:auto;padding:0 15px;border-radius:22px;font-size:14px;font-weight:650;background:var(--acento-suave);color:var(--acento-tinta)}
+.cl-cab svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.cl-num{font-size:clamp(31px,10.5vw,43px);font-weight:800;letter-spacing:-.05em;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cl-num.neg{color:var(--rojo)}
+.cl-dice{color:var(--sub);font-size:14.5px;margin-top:2px}
+.cl-queda{display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 4px;margin-top:10px;padding:7px 13px 7px 11px;border-radius:18px;background:var(--campo);font-size:13.5px}
+.cl-queda::before,.cl-t i{content:"";width:9px;height:9px;border-radius:50%;flex:none;margin-right:4px;background:#34c77b;box-shadow:0 0 8px rgba(88,231,158,.9)}
+[data-luz="justo"].cl-queda::before,[data-luz="justo"].cl-t i{background:#ef9f27;box-shadow:0 0 8px rgba(239,159,39,.9)}
+[data-luz="poco"].cl-queda::before,[data-luz="poco"].cl-t i{background:#e5534b;box-shadow:0 0 8px rgba(229,83,75,.9)}
+.cl-ojo{color:var(--rojo);font-size:14px;font-weight:650;margin-top:9px}
+.cl-graf{margin:12px -5px 0;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:16px}
+.cl-graf svg{display:block;width:100%;overflow:visible}
+.cl-g1{stop-color:rgb(var(--luz-c));stop-opacity:.42}.cl-g2{stop-color:rgb(var(--luz-c));stop-opacity:0}
+.cl-l{fill:none;stroke-linecap:round;stroke:var(--cl-linea)}
+:root{--cl-linea:#22b573}
+@media(prefers-color-scheme:dark){:root:not([data-tema="claro"]){--cl-linea:#58e79e}}
+:root[data-tema="oscuro"]{--cl-linea:#58e79e}
+.cl[data-neg] .cl-l{stroke:#ef9f27}
+.cl-ya{stroke-width:4;filter:drop-shadow(0 0 5px rgba(var(--luz-c),.8))}
+.cl-fut{stroke-width:3;stroke-dasharray:1.5 7}
+.cl-raya{stroke:var(--txt);stroke-opacity:.28}
+.cl-p{fill:var(--card);stroke:var(--cl-linea);stroke-width:4;filter:drop-shadow(0 0 6px rgba(var(--luz-c),.9))}
+.cl[data-neg] .cl-p{stroke:#ef9f27}
+.cl-b{fill:var(--campo);stroke:var(--card);stroke-width:1.5}
+.cl-e{font-size:13px;text-anchor:middle}
+.cl-n{font-size:9px;font-weight:750;text-anchor:middle;fill:var(--txt)}
+.cl-cero{stroke:var(--rojo);stroke-dasharray:3 4;stroke-opacity:.8}
+.cl-0{font-size:10px;font-weight:700;text-anchor:end;fill:var(--rojo)}
+.cl-d{font-size:11.5px;text-anchor:middle;fill:var(--sub);font-weight:500}
+.cl-d.hoy{fill:var(--acento-tinta);font-weight:800}
+.cl-d.on{fill:var(--txt);font-weight:800}
+.cl-pie{margin:9px 0 0;font-size:12.5px;color:var(--sub);text-align:center}
+.app .cl-sem{padding:4px 16px}
+.cl-t{display:flex;align-items:center;gap:9px;width:100%;min-height:56px;padding:7px 0;border:0;border-top:1px solid var(--sep);background:none;color:var(--txt);font:inherit;text-align:left}
+.cl-t:first-child{border-top:0}
+.cl-t span{flex:1;min-width:0;font-size:15.5px;font-weight:650}
+.cl-t small{display:block;color:var(--sub);font-size:12.5px;font-weight:500;margin-top:1px}
+.cl-t b{font-size:16.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cl-t b.neg{color:var(--rojo)}
+.cl-t[aria-expanded="true"] span{color:var(--acento-tinta)}
+.lv-viene{padding-top:4px;margin-top:0}.lv-viene .lv-lista{margin-top:0}.lv-viene .lv-f:first-child{border-top:0}
+.cal-hueco{height:12px}
+.app .lv-racha{margin:16px 6px 0}
 </style>
 </head>
 <body>
@@ -2453,7 +2514,7 @@ function pintarInicio(recien) {
     guardarDatos();
   }
   F = formVacio(); entradaAbierta = false; movFiltro = { q: '', tipo: '', cuenta: '' }; vistaAntesAjustes = 'inicio';
-  movIni = null; calMes = null; calDia = null; calVer = 0; calAntes = 0; calAbiertas.clear();
+  movIni = null; calIni = null; calDia = null; calSel = null; calAbiertas.clear();
   pintarApp(true);
   if (reparados.length) aviso('Reparto corregido: se ha recuperado tu fecha original sin cambiar movimientos.');
   setTimeout(vueltaDeRescate, 400);
@@ -2467,7 +2528,7 @@ function clavePantalla(k) {
   switch(k){
     case 'inicio': return JSON.stringify([F,otraCantidad]);
     case 'movimientos': return JSON.stringify([movIni,movFiltro]);
-    case 'calendario': return JSON.stringify([calVer,calAntes,[...calAbiertas]]);
+    case 'calendario': return JSON.stringify([calIni,calDia,calSel,[...calAbiertas]]);
     case 'resumen': return JSON.stringify([resCat,resSel]);
     default: return null;
   }
@@ -3118,7 +3179,7 @@ ${panel.html}    <div class="inicio-metricas">
       if ($('vNada')) $('vNada').onclick = () => { vuelta.forEach(x => { D.cambios[clave(x.item, x.fecha)] = { no: true }; }); guardarDatos(); aviso('Vale, no lo contamos'); pintarApp(); };
       if ($('vUno')) $('vUno').onclick = () => { D.vueltaUna = h; guardarDatos(); pintarApp(); };
       if ($('iSobra')) $('iSobra').onclick = () => hojaApartarSobra(sobra);
-      if ($('iJustoVer')) $('iJustoVer').onclick = () => { calVer = 0; irA('calendario'); };
+      if ($('iJustoVer')) $('iJustoVer').onclick = () => { calIni = masDias(justo.sig, -3); calDia = null; calSel = justo.sig; irA('calendario'); };
       if ($('iJustoNo')) $('iJustoNo').onclick = () => { D.justoVisto = justo.sig; guardarDatos(); pintarApp(); };
       if ($('iFijoSi')) $('iFijoSi').onclick = () => {
         const f = fijoVisto, manana = masDias(h, 1);
@@ -3751,9 +3812,9 @@ function fechaDeTexto(t) {
 const importeDeTexto = t => { const m = String(t || '').replace(/\s/g, '').match(/-?[\d.,]+/); return m ? Math.abs(num(m[0])) : NaN; };
 // Categoría que se propone según el nombre del comercio
 const PISTAS = [
-  ['Súper', /mercadona|lidl|carrefour|\bdia\b|aldi|eroski|consum|alcampo|hipercor|caprabo|bonpreu|condis|ahorramas|super|supermerc|bon area|bonarea/],
-  ['Comida', /bar\b|rest|burger|mcdonald|kfc|telepizza|domino|pizza|glovo|just ?eat|uber ?eats|caf[eé]|starbucks|montaditos|kebab|sushi|taco|vips|foster|goiko|tgb|granier|panader/],
-  ['Transporte', /renfe|metro|\bbus\b|uber|cabify|bolt|repsol|cepsa|bp\b|galp|shell|gasolin|tmb|emt|alsa|fgc|parking|taxi|bicing/],
+  ['Súper', /mercadona|lidl|carrefour|\bdia\b|aldi|eroski|consum|alcampo|hipercor|caprabo|bonpreu|condis|ahorramas|super|supermerc|bon area|bonarea|dialprix|^charter\b/],
+  ['Comida', /bar\b|rest|burger|mc ?donald|kfc|telepizza|domino|pizza|glovo|just ?eat|uber ?eats|caf[eé]|starbucks|montaditos|keba[bp]|sushi|taco|vips|foster|goiko|tgb|granier|panader|\bforn\b/],
+  ['Transporte', /renfe|metro|\bbus\b|uber|cabify|bolt|repsol|cepsa|bp\b|galp|shell|gasolin|plenergy|ballenoil|petroprix|\beess\b|tmb|emt|alsa|fgc|parking|taxi|bicing/],
   ['Ropa', /zara|bershka|pull|primark|h&m|h & m|mango|stradivarius|shein|lefties|decathlon|nike|adidas|jd sports|springfield|massimo/],
   ['Fiesta', /discoteca|disco|\bpub\b|club|cocktail|copas|razzmatazz|apolo|opium/],
   ['Ocio', /cine|yelmo|cinesa|kinépolis|steam|playstation|xbox|nintendo|ticketmaster|entradas|fnac|bowling|museo|teatro/],
@@ -3914,7 +3975,7 @@ function leerPagos(texto) {
     }
     if (!fechaPlanValida(fecha) || fecha < min || fecha > h || !Number.isSafeInteger(Math.round(importe*100))) return; // fecha o importe inválidos
     const comercio = com || 'Apple Pay';
-    const pago = { id, momento, fecha, importe: r2(importe), comercio };
+    const pago = { id, momento, fecha, importe: r2(importe), comercio, tarjeta };
     todos.push(pago);                                          // todos los pagos del archivo (para buscar repetidos)
     if (momento < marca || vistos.has(id)) return;              // ya traído
     r.push(Object.assign(pago, { cat: categoriaPara(comercio), cuenta: cuentaPara(comercio, tarjeta), si: true }));
@@ -3922,9 +3983,14 @@ function leerPagos(texto) {
   // Al acercar el móvil al datáfono se guarda un pago aunque dé error. Si hay otro igual (mismo comercio e importe)
   // pocos minutos antes, seguramente fue un intento fallido: se marca y se deja SIN añadir (se puede activar a mano).
   const minutos = m => Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1, +m.slice(8, 10), +m.slice(11, 13), +m.slice(14, 16)) / 6e4;
+  // Con otra tarjeta, el mismo comercio puede llegar con el nombre más corto o más largo: basta con que uno empiece como el otro.
+  const mismoComercio = (x, y) => {
+    const a = x.comercio.toLowerCase(), b = y.comercio.toLowerCase();
+    return a === b || (x.tarjeta && y.tarjeta && x.tarjeta !== y.tarjeta && Math.min(a.length, b.length) >= 4 && (a.startsWith(b + ' ') || b.startsWith(a + ' ')));
+  };
   r.forEach(x => {
     const igual = todos.find(y => y !== x && todos.indexOf(y) < todos.indexOf(x) && y.importe === x.importe
-      && y.comercio.toLowerCase() === x.comercio.toLowerCase() && minutos(x.momento) - minutos(y.momento) <= 10);
+      && mismoComercio(x, y) && minutos(x.momento) - minutos(y.momento) <= 10);
     if (igual) { x.repetido = igual.momento.slice(11); x.si = false; }
   });
   r.sort((a, b) => a.momento < b.momento ? -1 : 1);
@@ -4553,14 +4619,41 @@ function hojaTraspaso(m) {
   }));
 }
 
-// ---------- 📅 Calendario: «Lo que viene» (27/10, decidido por Carles; sustituye a la cuadrícula del mes) ----------
-// Una tarjeta por semana (o mes) que viene: cuánto tendrás, si irás justo y lo que toca (cobros, gastos fijos, programados,
-// objetivos que completas y cuándo se acaba tu «para gastar»). En cada una, «＋ Programar un gasto».
-// Arriba, una línea pequeña con la racha de días sin pasarte de tu € al día.
+// ---------- 📅 Calendario (23/12, elegido por Carles entre cuatro formatos; sustituye a la lista «Lo que viene» del 27/10) ----------
+// «Tu dinero»: una línea con lo que hay en tus cuentas cada día. Seguida, lo que ya pasó; de puntos, lo que tendrás si no gastas
+// nada más (con tus cobros, gastos fijos y programados). Se recorre con el dedo. Debajo, lo que viene y tus semanas con su luz.
 // Gasto programado = un gasto con fecha futura (origen 'programado'). Cuenta en su semana como un gasto fijo y no se repite.
-let calMes = null, calDia = null, calVer = 0;   // calVer: cuántas semanas (o meses) se ven; 0 = las de siempre
-// (05/11) Semanas (o meses) anteriores: calAntes = cuántas se ven encima de «Esta semana»; calAbiertas = las que tienen la lista abierta
-let calAntes = 0; const calAbiertas = new Set();
+// calIni: primer día que se ve (null = tres días antes de hoy). calDia: día tocado. calSel: semana (o mes) abierta. calMov: hacia dónde se mueve.
+const CAL_N = 15;
+let calIni = null, calDia = null, calSel = null, calMov = 0; const calAbiertas = new Set();
+// Lo que entra y sale de tus cuentas cada día, con las mismas reglas que «Deberías tener» (saldoCuenta), también hacia delante.
+// Lo que hay hoy es exactamente la suma de «Deberías tener». Un cobro sin contestar no se cuenta (se avisa aparte).
+function dineroBanco() { return memoVista('calendario:banco', () => {
+  const h = hoyIso(), con = D.cuentas.filter(k => k.saldo != null), ids = new Set(con.map(k => k.id)), dias = {}, espera = [];
+  if (!con.length) return null;
+  const pon = (f, x) => { if (f >= D.creado && x) dias[f] = r2((dias[f] || 0) + x); };
+  D.movimientos.forEach(m => {
+    if (m.tipo === 'traspaso') return pon(m.fecha, (ids.has(m.a) ? m.importe : 0) - (ids.has(m.cuenta) ? m.importe : 0));
+    if (m.sinCuenta || !ids.has(m.cuenta)) return;
+    pon(m.fecha, m.tipo === 'ingreso' ? m.importe : -m.importe);
+  });
+  (D.deudas || []).forEach(x => { if (x.tipo !== 'meDeben') return; if (ids.has(x.cuenta)) pon(x.fecha, -x.importe);
+    x.pagos.forEach(p => { if (p.modo === 'dinero' && ids.has(p.cuenta)) pon(p.fecha, p.importe); }); });
+  const fin = masDias(h, 400);
+  D.ingresos.forEach(it => { if (!ids.has(it.cuenta)) return; fechasDe(it, masDias(D.creado, -100), fin).forEach(f => {
+    const x = D.cambios[clave(it, f)]; if (yaEnSaldo(D, f, it)) return;
+    if (x) { if (!x.no) pon(x.llego || f, x.importe); } else if (f > h) pon(f, it.importe); else if (f >= masDias(h, -35)) espera.push({ it, f }); }); });
+  D.fijos.forEach(it => { if (!ids.has(it.cuenta)) return; fechasDe(it, masDias(D.creado, -100), fin).forEach(f => {
+    const x = D.cambios[clave(it, f)]; if (yaEnSaldo(D, f, it)) return; pon((x && x.llego) || f, -(x ? (x.no ? 0 : x.importe) : it.importe)); }); });
+  return { hoy: r2(con.reduce((t, k) => t + saldoCuenta(k), 0)), dias, espera, cuentas: con.length };
+}); }
+// Lo que hay al acabar cada día, desde ini y durante n días
+function saldosPorDia(B, ini, n) {
+  const h = hoyIso(), fin = masDias(ini, n - 1), sal = {};
+  let v = B.hoy; for (let f = h; f >= ini; f = masDias(f, -1)) { sal[f] = r2(v); v -= B.dias[f] || 0; }
+  v = B.hoy; for (let f = masDias(h, 1); f <= fin; f = masDias(f, 1)) { v += B.dias[f] || 0; sal[f] = r2(v); }
+  return Array.from({ length: n }, (_, i) => sal[masDias(ini, i)]);
+}
 const diasEntre = (a, b) => Math.round((aUTC(b) - aUTC(a)) / 864e5);
 const esProgramado = m => m.tipo === 'gasto' && m.origen === 'programado';
 // Lo que cuenta para la racha: tus gastos normales (no la hucha, ni objetivos, ni lo programado, ni los descuadres)
@@ -4599,6 +4692,7 @@ function cosasDelDia(f, indice, h = hoyIso()) {
   const movs = (indice ? (indice.get(f)||[]) : D.movimientos.filter(m => m.fecha === f)).filter(m => m.tipo !== 'traspaso' && m.tipo !== 'apartar');
   return { fijos, movs };
 }
+const DIAS_L = ['', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const DIAS_C = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const textoDiaLV = f => { const h = hoyIso(); return f === h ? 'Hoy' : f === masDias(h, 1) ? 'Mañana' : DIAS_C[diaSemana(f)] + ' ' + fechaCorta(f); };
 // Va justo: en negativo, o le queda menos de la cuarta parte de lo normal
@@ -4626,7 +4720,7 @@ function loQueViene(n, indice, cActual) {
     return { ini: r.ini, fin: r.fin, i, cifra, justo, filas, notas: [] };
   });
   const despues = [];
-  const poner = (f, txt) => { const p = periodos.find(x => x.ini <= f && f <= x.fin); if (p) p.notas.push(txt); else if (f > (periodos.length ? periodos[periodos.length - 1].fin : h)) despues.push(Object.assign({ f }, txt)); };
+  const poner = (f, txt) => { const p = periodos.find(x => x.ini <= f && f <= x.fin); if (p) p.notas.push(Object.assign({ f }, txt)); else if (f > (periodos.length ? periodos[periodos.length - 1].fin : h)) despues.push(Object.assign({ f }, txt)); };
   // 💸 El último periodo con tu dinero «para gastar» (lo que tenías al empezar o tus ahorros que se reparten)
   fut.forEach((r, i) => {
     const pg = r2(r.deInicio + r.deAhorros), sig = fut[i + 1];
@@ -4642,38 +4736,42 @@ function loQueViene(n, indice, cActual) {
   despues.sort((a, b) => a.f < b.f ? -1 : 1);
   return { periodos, despues, actual, normal, max: anio };
 }
-// (05/11, decidido por Carles) Las semanas (o meses) que ya pasaron, de la más vieja a la más nueva: lo que tenías,
+// (05/11, decidido por Carles) Una semana (o mes) que ya pasó: lo que tenías,
 // lo que gastaste, lo que te sobró (y adónde fue) o lo que te pasaste, y todo lo que pasó (gastos, ingresos y fijos).
-function loQuePaso(pasado, n, indice, h) {
-  // Las cifras de todos los periodos ya están calculadas. Solo materializar filas visibles.
-  return pasado.slice(Math.max(0,pasado.length-n)).map(r => {
-    const filas = [];
-    for (let f = r.ini; f <= r.fin; f = masDias(f, 1)) {
-      const t = cosasDelDia(f, indice, h);
-      t.fijos.forEach(x => filas.push({ f, x }));
-      t.movs.filter(m => m.tipo === 'gasto' || m.tipo === 'ingreso').forEach(m => filas.push({ f, m }));
-    }
-    return Object.assign({}, r, { filas });
-  });
+function loQuePaso(r, indice, h) {
+  const filas = [];
+  for (let f = r.ini; f <= r.fin; f = masDias(f, 1)) {
+    const t = cosasDelDia(f, indice, h);
+    t.fijos.forEach(x => filas.push({ f, x }));
+    t.movs.filter(m => m.tipo === 'gasto' || m.tipo === 'ingreso').forEach(m => filas.push({ f, m }));
+  }
+  return Object.assign({}, r, { filas });
 }
 function vistaCalendario() {
   const h = hoyIso(), P = D.periodo, mes = P === 'mes', K = datosCalendario(), variasCtas = D.cuentas.length > 1;
-  const base = mes ? 4 : 8;
   const indice=indiceMovimientosDia(D.movimientos);
-  const L = loQueViene(Math.min(mes ? 12 : 52, calVer || base), indice, K.c);
-  const pasado=K.hist.filter(r=>r.ini<L.actual), antes=loQuePaso(pasado,calAntes,indice,h);
+  // Los días que se ven: desde que empezaste hasta un año
+  const B = dineroBanco(), topeIni = masDias(h, 350), pri = D.creado < h ? D.creado : h;
+  if (calDia && (calDia < pri || calDia > masDias(topeIni, CAL_N - 1))) calDia = null;
+  let I = calIni || masDias(h, -3);
+  if (calDia && (calDia < I || calDia > masDias(I, CAL_N - 1))) I = masDias(calDia, -3);
+  if (I > topeIni) I = topeIni; if (I < pri) I = pri;
+  const F9 = masDias(I, CAL_N - 1), conHoy = I <= h && h <= F9;
+  const n = mes ? Math.min(12, Math.max(4, Math.ceil(diasEntre(h, F9) / 28) + 2)) : Math.min(52, Math.max(8, Math.ceil(diasEntre(h, F9) / 7) + 2));
+  const L = loQueViene(n, indice, K.c);
+  const pasado=K.hist.filter(r=>r.ini<L.actual);
   const acciones = [];
   const titulo = p => p.i === 0 ? (mes ? 'Este mes' : 'Esta semana') : p.i === 1 ? (mes ? 'El mes que viene' : 'La semana que viene')
     : mes && DIA_MES === 1 ? mayus(MESES_L[+p.ini.slice(5, 7) - 1]) + (p.ini.slice(0, 4) !== h.slice(0, 4) ? ' ' + p.ini.slice(0, 4) : '')
     : (mes ? 'Mes del ' : 'Semana del ') + fechaCorta(p.ini);
   const sub = p => mes && DIA_MES === 1 ? (p.i < 2 ? mayus(MESES_L[+p.ini.slice(5, 7) - 1]) : '') : textoRango(p.ini, p.fin).replace(/^Del/, 'del');
-  const fila = ({ f, x, m }) => {
+  const fila = ({ f, x, m, q }) => {
     const k = acciones.length;
     if (x) {
       acciones.push(() => hojaFijo(x));
       const ing = x.tipo === 'ingreso';
       const nota = [textoDiaLV(f), variasCtas && x.it.cuenta ? nombreCta(x.it.cuenta) : '',
-        x.no || x.espera || /Cambiado|otra/.test(x.estado) ? x.estado : esAnual(x.it) ? 'Apartado' : ''].filter(Boolean).join(' · ');
+        x.no || x.espera || /Cambiado|otra/.test(x.estado) ? x.estado : esAnual(x.it) ? 'Apartado' : '', q].filter(Boolean).join(' · ');
       // Por semanas, lo de cada mes se reparte entre las semanas del mes: se dice cuánto toca a cada una
       const nSem = !mes && x.it.frec === 'mes' && !x.no ? Math.max(1, semanasDelCiclo(D, cicloDeSemana(D, f)).length) : 0;
       return `<div class="lv-f" data-k="${k}"><span class="e">${x.it.emoji}</span><span class="t"><b>${esc(x.it.nombre)}</b><small>${esc(nota)}</small></span>
@@ -4681,7 +4779,7 @@ function vistaCalendario() {
     }
     acciones.push(() => esProgramado(m) && m.fecha > h ? hojaProgramar(m) : hojaMovimiento(m.id));
     const ing = m.tipo === 'ingreso';
-    const nota = [textoDiaLV(f), esProgramado(m) ? 'Programado' : ing ? 'Ingreso extra' : esc(m.cat || 'Otros'), variasCtas && !m.sinCuenta ? nombreCta(m.cuenta) : '', m.hucha ? '🐷 Hucha' : ''].filter(Boolean).join(' · ');
+    const nota = [textoDiaLV(f), esProgramado(m) ? (q ? '' : 'Programado') : ing ? 'Ingreso extra' : esc(m.cat || 'Otros'), variasCtas && !m.sinCuenta ? nombreCta(m.cuenta) : '', m.hucha ? '🐷 Hucha' : '', q].filter(Boolean).join(' · ');
     return `<div class="lv-f" data-k="${k}"><span class="e">${esProgramado(m) ? '📌' : ing ? '💶' : emojiCat(m.cat)}</span><span class="t"><b>${esc(m.desc)}</b><small>${esc(nota)}</small></span>
       <span class="c ${ing ? 'mas' : ''}">${ing ? '+' : '−'}${eur(m.importe)}</span></div>`;
   };
@@ -4699,9 +4797,8 @@ function vistaCalendario() {
       <button class="lv-prog" data-f="${p.ini > h ? p.ini : masDias(h, 1) > p.fin ? '' : masDias(h, 1)}">＋ Programar un gasto</button>
     </div>`;
   };
-  // Una semana (o mes) que ya pasó: lo que te sobró (o te pasaste) y, al tocar, lo que pasó
-  const tarjetaPasada = (r, j) => {
-    const atras = antes.length - j;   // 1 = la pasada
+  // Una semana (o mes) que ya pasó: lo que te sobró (o te pasaste) y, al tocar, lo que pasó. atras: 1 = la pasada
+  const tarjetaPasada = (r, atras) => {
     const tit = atras === 1 ? (mes ? 'El mes pasado' : 'La semana pasada')
       : mes && DIA_MES === 1 ? mayus(MESES_L[+r.ini.slice(5, 7) - 1]) + (r.ini.slice(0, 4) !== h.slice(0, 4) ? ' ' + r.ini.slice(0, 4) : '')
       : (mes ? 'Mes del ' : 'Semana del ') + fechaCorta(r.ini);
@@ -4721,34 +4818,124 @@ function vistaCalendario() {
       <button class="lv-prog lv-ver" data-ini="${r.ini}">${abierta ? 'Ocultar' : 'Ver lo que pasó (' + n + ')'}</button>`}
     </div>`;
   };
-  const hayAntes = antes.length < pasado.length;
+  // Un día suelto
+  const tarjetaDia = f => {
+    const t = cosasDelDia(f, indice, h), g = K.gasto[f] || 0, lim = K.lim[f];
+    const lista = [...t.fijos.map(x => fila({ f, x })), ...t.movs.filter(m => m.tipo === 'gasto' || m.tipo === 'ingreso').map(m => fila({ f, m })), ...notas.filter(x => x.f === f).map(nota)];
+    const nom = f === h ? 'Hoy' : f === masDias(h, 1) ? 'Mañana' : mayus(DIAS_L[diaSemana(f)]);
+    return `<div class="tarjeta lv cal-det" data-dia="${f}">
+      <div class="lv-cab"><b>${nom}</b><span>${fechaLarga(f)}</span></div>
+      ${f <= h ? `<div class="lv-cifra">${g > 0 ? `${f === h ? 'Llevas gastados' : 'Gastaste'} <b class="${K.estado(f) === 'rojo' ? 'neg' : ''}">${eur(g)}</b>` : f === h ? 'Hoy no has gastado nada' : 'No gastaste nada'}</div>
+      ${lim > 0 ? `<div class="lv-det">Para no pasarte: ${eur(lim)} al día</div>` : ''}` : ''}
+      ${lista.length ? `<div class="lv-lista">${lista.join('')}</div>` : f > h ? `<div class="lv-nada">Nada previsto</div>` : '<div class="cal-hueco"></div>'}
+      ${f > h ? `<button class="lv-prog" data-f="${f}">＋ Programar un gasto este día</button>` : ''}
+      <button class="lv-prog" id="calVuelve">Volver a hoy</button>
+    </div>`;
+  };
+  const notas = [...L.periodos.flatMap(p => p.notas), ...L.despues];
+  const primero = K.hist.length ? K.hist[0].ini : L.actual;
+  const detalle = ini => { const p = L.periodos.find(x => x.ini === ini); if (p) return tarjeta(p); const j = pasado.findIndex(x => x.ini === ini); return j < 0 ? '' : tarjetaPasada(loQuePaso(pasado[j], indice, h), pasado.length - j); };
+  // La luz de cada semana: verde va bien, ámbar irás justo, rojo te pasas
+  const luzDe = ini => {
+    const p = L.periodos.find(x => x.ini === ini);
+    if (p) { const r = p.i === 0 && K.hist.find(x => x.ini === ini); return { x: p.cifra, luz: p.cifra < -0.004 ? 'poco' : r ? mintLuz(p.cifra, r.total) : p.justo ? 'justo' : 'bien', q: p.i === 0 ? (p.cifra < -0.004 ? 'te has pasado' : 'te quedan') : p.cifra < -0.004 ? 'te faltarán' : 'tendrás unos' }; }
+    const r = pasado.find(x => x.ini === ini);
+    return r ? { x: r.queda, luz: r.queda < -0.004 ? 'poco' : 'bien', q: r.queda < -0.004 ? 'te pasaste' : 'te sobraron', ya: true } : null;
+  };
   const racha = `🔥 ${K.racha ? K.racha + (K.racha === 1 ? ' día' : ' días') + ' sin pasarte' : 'Hoy empiezas una racha'}${K.record > 1 ? `<span> · récord ${K.record}</span>` : ''}`;
-  const hayMas = L.periodos.length < L.max;
+  // ----- La línea -----
+  const dias = Array.from({ length: CAL_N }, (_, i) => masDias(I, i)), S = B ? saldosPorDia(B, I, CAL_N) : [];
+  const jHoy = conHoy ? diasEntre(I, h) : h > F9 ? CAL_N - 1 : -1;   // hasta aquí ya ha pasado
+  const jSel = calDia ? diasEntre(I, calDia) : conHoy ? jHoy : 0, fSel = dias[jSel];
+  const dice = i => { const f = dias[i], cta = B && B.cuentas > 1 ? ' entre tus cuentas' : ' en el banco';
+    return f === h ? `${cta.slice(1)} hoy` : `${f < h ? (S[i] < -0.004 ? 'estabas' : 'tenías') : S[i] < -0.004 ? 'estarás' : 'tendrás'}${cta} el ${DIAS_C[diaSemana(f)].toLowerCase()} ${fechaCorta(f)}`; };
+  const W = 338, H = 206, X = i => 11 + i * (W - 22) / (CAL_N - 1);
+  let lo = Math.min(...S), hi = Math.max(...S); const neg = lo < -0.004;
+  if (neg) hi = Math.max(hi, 0); if (hi - lo < 1) { hi += 1; lo -= 1; }
+  const Y = v => +(H - 24 - (v - lo) / (hi - lo) * (H - 78)).toFixed(1);
+  const trazo = (a, b) => { let d = `M${X(a).toFixed(1)},${Y(S[a])}`; for (let i = a + 1; i <= b; i++) { const c = ((X(i - 1) + X(i)) / 2).toFixed(1); d += `C${c},${Y(S[i - 1])} ${c},${Y(S[i])} ${X(i).toFixed(1)},${Y(S[i])}`; } return d; };
+  // Dibujos encima de la línea: cobros, gastos fijos y programados
+  const toca = i => { const f = dias[i], t = cosasDelDia(f, indice, h);
+    return [...t.fijos.filter(x => !x.no && !(x.espera && f <= h)).map(x => x.it.emoji), ...t.movs.filter(m => esProgramado(m) || (m.tipo === 'ingreso' && !m.sinCuenta)).map(m => esProgramado(m) ? '📌' : '💶')]; };
+  const linea = () => {
+    const marcas = dias.map((f, i) => { const e = toca(i); if (!e.length) return ''; const y = Math.max(13, Math.min(Y(S[i]), i ? Y(S[i - 1]) : 999) - 23);
+      return `<circle cx="${X(i).toFixed(1)}" cy="${y}" r="12" class="cl-b"/><text x="${X(i).toFixed(1)}" y="${y + 4.6}" class="cl-e">${esc(e[0])}</text>${e.length > 1 ? `<text x="${(X(i) + 10).toFixed(1)}" y="${y - 6}" class="cl-n">+${e.length - 1}</text>` : ''}`; }).join('');
+    return `<svg viewBox="0 0 ${W} ${H + 24}" aria-hidden="true"><defs><linearGradient id="clRelleno" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="cl-g1"/><stop offset="1" class="cl-g2"/></linearGradient></defs>
+      <path d="${trazo(0, CAL_N - 1)}L${X(CAL_N - 1).toFixed(1)},${H}L${X(0).toFixed(1)},${H}Z" fill="url(#clRelleno)"/>
+      ${neg ? `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" class="cl-cero"/><text x="${W}" y="${Y(0) - 4}" class="cl-0">0 €</text>` : ''}
+      ${jHoy < CAL_N - 1 ? `<path d="${trazo(Math.max(0, jHoy), CAL_N - 1)}" class="cl-l cl-fut"/>` : ''}${jHoy > 0 ? `<path d="${trazo(0, jHoy)}" class="cl-l cl-ya"/>` : ''}
+      <line id="clRaya" x1="${X(jSel).toFixed(1)}" x2="${X(jSel).toFixed(1)}" y1="6" y2="${H}" class="cl-raya"/>${marcas}<circle id="clPunto" cx="${X(jSel).toFixed(1)}" cy="${Y(S[jSel])}" r="7.5" class="cl-p"/>
+      ${dias.map((f, i) => `<text x="${X(i).toFixed(1)}" y="${H + 18}" class="cl-d ${i === jSel ? 'on' : ''} ${f === h ? 'hoy' : ''}">${+f.slice(8)}</text>`).join('')}</svg>`;
+  };
+  // Lo que de verdad puede gastar: así los euros del banco no engañan
+  const zAhora = luzDe(L.actual), qAhora = zAhora.x < -0.004 ? `${mes ? 'Este mes' : 'Esta semana'} te has pasado <b>${eur(-zAhora.x)}</b>` : `Para gastar ${mes ? 'este mes' : 'esta semana'}: <b>${eur(zAhora.x)}</b>`;
+  // ¿Se quedará en negativo en las próximas semanas?
+  let ojo = '';
+  if (B && B.hoy >= 0) { const s35 = saldosPorDia(B, h, 36), k = s35.findIndex(v => v < -0.004); if (k > 0) ojo = `<div class="cl-ojo">⚠️ El ${fechaCorta(masDias(h, k))} te faltarían ${eur(-s35[k])}</div>`; }
+  const espera = B && conHoy ? B.espera.map(x => esc(x.it.nombre)).filter((x, i, a) => a.indexOf(x) === i) : [];
+  const titBanco = `<div class="cl-cab"><h2>Tu dinero</h2>${conHoy && !calDia ? '' : '<button type="button" class="cal-hoy" id="calHoy">Hoy</button>'}
+      <button type="button" id="calMenos" aria-label="Días anteriores" ${I <= pri ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="calMas" aria-label="Días siguientes" ${I >= topeIni ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+  const banco = !B ? `<div class="tarjeta cl"><div class="cl-cab"><h2>Tu dinero</h2></div><p class="ayuda" style="margin:4px 0 12px">Pon cuánto tienes en el banco y aquí verás cómo sube y baja.</p><button class="boton" id="calPoner">Poner lo que tengo</button></div>`
+    : `<div class="tarjeta cl" ${neg ? 'data-neg' : ''}>${titBanco}
+      <div class="cl-num ${S[jSel] < -0.004 ? 'neg' : ''}" id="clNum">${eur(S[jSel])}</div><div class="cl-dice" id="clDice">${dice(jSel)}</div>
+      <div class="cl-queda" data-luz="${zAhora.luz}">${qAhora}</div>${ojo}
+      <div class="cl-graf" id="clGraf" role="slider" tabindex="0" aria-label="Día" aria-valuemin="0" aria-valuemax="${CAL_N - 1}" aria-valuenow="${jSel}" aria-valuetext="${eur(S[jSel])} ${dice(jSel)}">${linea()}</div>
+      ${jHoy < CAL_N - 1 ? `<p class="cl-pie">Con puntos: lo que tendrás sin gastar más</p>` : ''}
+      ${espera.length ? `<p class="cl-pie">Falta que digas si llegó: ${espera.join(', ')}</p>` : ''}</div>`;
+  // ----- Lo que viene -----
+  const futuras = L.periodos.flatMap(p => p.filas).filter(z => z.f >= h);
+  let viene = futuras.filter(z => z.f >= I && z.f <= F9); if (conHoy && viene.length < 3) viene = futuras.slice(0, 3);
+  const finV = viene.length ? viene[viene.length - 1].f : h, sV = B && viene.length ? saldosPorDia(B, h, diasEntre(h, finV) + 1) : [];
+  viene = viene.map((z, i) => B && z.f > h && (!viene[i + 1] || viene[i + 1].f !== z.f) ? Object.assign({ q: (sV[diasEntre(h, z.f)] < -0.004 ? 'te faltarán ' : 'tendrás ') + eur(Math.abs(sV[diasEntre(h, z.f)]), 0) }, z) : z);
+  const bloqueViene = F9 < h ? '' : `<div class="sec-tit">Lo que viene</div><div class="tarjeta lv lv-viene">${viene.length ? `<div class="lv-lista">${viene.map(fila).join('')}</div>` : '<div class="lv-nada">Nada previsto estos días</div>'}
+      <button class="lv-prog" data-f="${I > h ? I : masDias(h, 1)}">＋ Programar un gasto</button></div>`;
+  // ----- Tus semanas (o meses): las que tocan los días que se ven -----
+  const tramos = []; for (let l = inicioPeriodo(I, P); l <= F9; l = siguientePeriodo(l, P)) if (l >= primero && luzDe(l)) tramos.push(l);
+  const nomTramo = l => l === L.actual ? (mes ? 'Este mes' : 'Esta semana') : mes && DIA_MES === 1 ? mayus(MESES_L[+l.slice(5, 7) - 1]) : textoRango(l, finPeriodo(l, P)).replace(/^Del/, 'Del');
+  const bloqueTramos = `<div class="sec-tit">${mes ? 'Tus meses' : 'Tus semanas'}</div><div class="tarjeta cl-sem">${tramos.map(l => { const z = luzDe(l);
+    return `<button type="button" class="cl-t" data-ini="${l}" data-luz="${z.luz}" aria-expanded="${l === calSel}"><i></i><span>${nomTramo(l)}<small>${mayus(z.q)}</small></span><b class="${z.x < -0.004 ? 'neg' : ''}">${eur(Math.abs(z.x))}</b></button>`; }).join('')}</div>
+    <div id="calDetalle">${calSel && tramos.includes(calSel) ? detalle(calSel) : ''}</div>`;
+  const metas = notas.filter(x => x.f >= h).slice(0, 4);
   const html = `<div class="cab"><h1>Calendario</h1>${botonAjustes}</div>
+    ${banco}
+    ${calDia ? tarjetaDia(calDia) : bloqueViene}
     <div class="lv-racha">${racha}</div>
-    ${hayAntes ? `<button class="boton contorno" id="calAntes" style="margin-top:12px">Ver ${mes ? 'meses' : 'semanas'} anteriores</button>` : ''}
-    ${antes.map(tarjetaPasada).join('')}
-    ${antes.length ? `<div class="sec-tit">Lo que viene</div>` : ''}
-    ${L.periodos.map(tarjeta).join('')}
-    ${hayMas ? `<button class="boton contorno" id="calMas" style="margin-top:14px">Ver más ${mes ? 'meses' : 'semanas'}</button>` : ''}
-    ${L.despues.length ? `<div class="sec-tit">Más adelante</div><div class="tarjeta lv lv-despues"><div class="lv-lista">${L.despues.map(nota).join('')}</div></div>` : ''}
-    ${sobranteEn(D, L.actual) === 'siguiente' ? `<p class="nota" style="margin:12px 8px 0;text-align:center">Lo que no gastes ${mes ? 'un mes' : 'una semana'} se suma ${mes ? 'al siguiente' : 'a la siguiente'}. Aquí no se cuenta, así que tendrás algo más.</p>` : ''}`;
+    ${bloqueTramos}
+    ${metas.length ? `<div class="sec-tit">Más adelante</div><div class="tarjeta lv lv-despues"><div class="lv-lista">${metas.map(nota).join('')}</div></div>` : ''}
+    ${sobranteEn(D, L.actual) === 'siguiente' ? `<p class="nota" style="margin:12px 8px 0;text-align:center">Lo que no gastes ${mes ? 'un mes' : 'una semana'} se suma ${mes ? 'al siguiente' : 'a la siguiente'}. En «${mes ? 'Tus meses' : 'Tus semanas'}» no se cuenta, así que tendrás algo más.</p>` : ''}`;
   return {
     html,
     montar() {
+      const mov = calMov; calMov = 0;
+      const graf = $('clGraf'), curva = 'cubic-bezier(.32,.72,0,1)', dibujo = graf && graf.querySelector('svg');
+      if (dibujo && mov) { if (mov !== 9) uxAnimar(dibujo, [{ opacity: 0, transform: `translateX(${mov * 30}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: curva }); }
+      else if (dibujo && !document.querySelector('.app.quieta')) uxAnimar(dibujo, [{ clipPath: 'inset(-20px 100% -20px -20px)' }, { clipPath: 'inset(-20px -20px -20px -20px)' }], { duration: 750, easing: curva });
+      const ver = foco => { pintarApp(); const el = foco && document.querySelector(foco); if (el) el.focus({ preventScroll: true }); };
+      const mover = (f, id) => { f = f < pri ? pri : f > topeIni ? topeIni : f; calMov = f > I ? 1 : -1; calIni = f; calDia = null; calSel = null; ver(id); };
       document.querySelectorAll('.lv-f[data-k]').forEach(el => el.onclick = () => acciones[+el.dataset.k]());
-      document.querySelectorAll('.lv-prog').forEach(b => b.onclick = () => hojaProgramar(null, b.dataset.f || masDias(h, 1)));
-      if ($('calMas')) $('calMas').onclick = () => { calVer = Math.min(L.max, L.periodos.length + base); pintarApp(); };
-      // Ver anteriores: salen encima y se baja a la más nueva de las que acaban de salir (la primera vez, «La semana pasada»)
-      if ($('calAntes')) $('calAntes').onclick = () => {
-        const ya = antes.length; calAntes = Math.min(pasado.length, ya + base); pintarApp();
-        const nueva = pasado[pasado.length - ya - 1], el = nueva && document.querySelector(`.lv.pasado[data-ini="${nueva.ini}"]`);
-        if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 70));
-      };
-      document.querySelectorAll('.lv-ver').forEach(b => b.onclick = () => {
-        const k = b.dataset.ini; if (calAbiertas.has(k)) calAbiertas.delete(k); else calAbiertas.add(k);
-        pintarApp();
-      });
+      document.querySelectorAll('.lv-prog[data-f]').forEach(b => b.onclick = () => hojaProgramar(null, b.dataset.f || masDias(h, 1)));
+      const aHoy = () => { calMov = calDia && conHoy ? 9 : I > h ? -1 : 1; calIni = null; calDia = null; calSel = null; ver('#clGraf'); };
+      if ($('calMenos')) $('calMenos').onclick = () => mover(masDias(I, 1 - CAL_N), '#calMenos');
+      if ($('calMas')) $('calMas').onclick = () => mover(masDias(I, CAL_N - 1), '#calMas');
+      if ($('calHoy')) $('calHoy').onclick = aHoy;
+      if ($('calVuelve')) $('calVuelve').onclick = aHoy;
+      if ($('calPoner')) $('calPoner').onclick = () => irA('resumen');
+      document.querySelectorAll('.cl-t').forEach(b => b.onclick = () => { const l = b.dataset.ini; calSel = calSel === l ? null : l; calMov = 9; ver(`.cl-t[data-ini="${l}"]`); if (calSel) uxAnimar($('calDetalle'), [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: curva }); });
+      document.querySelectorAll('.lv-ver').forEach(b => b.onclick = () => { const k = b.dataset.ini; if (calAbiertas.has(k)) calAbiertas.delete(k); else calAbiertas.add(k); calMov = 9; pintarApp(); });
+      if (!graf) return;
+      // Recorrer la línea: mientras se mueve el dedo solo cambian el número, el punto y la raya; al soltar se enseña ese día
+      let j = jSel, desde = null;
+      const pinta = i => { if (i === j) return; j = i; const x = X(i).toFixed(1);
+        $('clNum').textContent = eur(S[i]); $('clNum').classList.toggle('neg', S[i] < -0.004); $('clDice').textContent = dice(i);
+        $('clRaya').setAttribute('x1', x); $('clRaya').setAttribute('x2', x); $('clPunto').setAttribute('cx', x); $('clPunto').setAttribute('cy', Y(S[i]));
+        graf.querySelectorAll('.cl-d').forEach((t, k) => t.classList.toggle('on', k === i)); graf.setAttribute('aria-valuenow', i); graf.setAttribute('aria-valuetext', eur(S[i]) + ' ' + dice(i)); };
+      const cual = e => { const b = graf.getBoundingClientRect(); return Math.max(0, Math.min(CAL_N - 1, Math.round(((e.clientX - b.left) / b.width * W - 11) / (W - 22) * (CAL_N - 1)))); };
+      const elegir = foco => { const f = dias[j]; if (!calIni) calIni = conHoy && I === masDias(h, -3) ? null : I; calDia = f === h ? null : f; calMov = 9; ver(foco); };
+      graf.onpointerdown = e => { if (e.button) return; desde = { x: e.clientX, y: e.clientY, movido: false }; };
+      graf.onpointermove = e => { if (!desde) return; if (!desde.movido && Math.abs(e.clientX - desde.x) < 6) return; if (!desde.movido) { desde.movido = true; try { graf.setPointerCapture(e.pointerId); } catch (_) {} } pinta(cual(e)); };
+      graf.onpointerup = e => { if (!desde) return; const d = desde; desde = null; if (!d.movido && Math.abs(e.clientY - d.y) > 10) return; pinta(cual(e)); if (j !== jSel || calDia) elegir(); };
+      graf.onpointercancel = () => { desde = null; pinta(jSel); };
+      graf.onkeydown = e => { const i = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? j + 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? j - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? CAL_N - 1 : null; if (i === null) return; e.preventDefault(); if (i < 0 || i >= CAL_N) return; pinta(i); elegir('#clGraf'); };
     }
   };
 }
@@ -4808,7 +4995,7 @@ function hojaProgramar(m, fecha) {
           if (m) Object.assign(m, datos);
           else D.movimientos.push(Object.assign({ id: nuevoId(), tipo: 'gasto', ts: Date.now(), origen: 'programado' }, datos));
           guardarDatos(); cerrarHoja();
-          calMes = primeroDe(E.fecha); calDia = E.fecha;
+          calIni = null; calDia = E.fecha; calSel = null;
           aviso(m ? 'Cambiado ✓' : '📌 Programado para el ' + fechaCorta(E.fecha)); pintarApp();
         };
       }

@@ -190,8 +190,9 @@ test('calendario con historial largo carga anteriores bajo demanda, sin modifica
   const antes=await estado(page);
   await page.locator('.barra button[data-v=calendario]').click();
   await expect(page.locator('.lv.pasado')).toHaveCount(0);
-  await page.locator('#calAntes').click();
-  await expect(page.locator('.lv.pasado')).toHaveCount(8);
+  for(let i=0;i<3;i++)await page.locator('#calMenos').click();
+  await page.locator('.cl-t').nth(1).click();
+  await expect(page.locator('.lv.pasado')).toHaveCount(1);
   const ultimo=page.locator('.lv.pasado').last();
   await ultimo.locator('.lv-ver').click();
   await expect(ultimo.locator('.lv-lista')).toBeVisible();

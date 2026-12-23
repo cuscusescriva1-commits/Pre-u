@@ -50,3 +50,15 @@ test('una costumbre no es una cuota: kebab, cenas, súper o copas nunca se propo
   expect(await det(page,[g('Pepe',20,50),g('Pepe',20,20)])).toBeNull();expect((await det(page,mes('Pepe','Otros',20)))?.[1]).toBe('mes');expect(await det(page,[g('Pepe',20,80),g('Pepe',21,50),g('Pepe',20,20)])).toBeNull();
   expect(e).toEqual([]);
 });
+test('pagos: reconoce más comercios y no cuenta dos veces un pago repetido con otra tarjeta',async({page})=>{
+  const e=await abrir(page,base([]));const leer=l=>page.evaluate(t=>leerPagos(t).map(x=>[x.comercio,x.cat,x.si]),l.map(x=>'PRESU; '+x).join('\n'));
+  const cat=async c=>(await leer(['20 dic 2026, 10:00; 5,00 €; '+c+' ; Revolut Visa']))[0][1];
+  for(const [c,k] of [['Mc Donalds Centro','Comida'],['Kebap Sol','Comida'],['El Forn Nou','Comida'],['Dialprix','Súper'],['Charter Norte','Súper'],['Ballenoil Norte','Transporte'],['Plenergy','Transporte'],['Eess Norte','Transporte'],['Tienda Rara','Otros']])expect(await cat(c),c).toBe(k);
+  const a='20 dic 2026, 10:00; 50,00 €; Plenergy Norte 12 ; Revolut Visa',b=(h,i,c,t)=>`20 dic 2026, ${h}; ${i} €; ${c} ; ${t}`,si=async l=>(await leer(l)).map(x=>x[2]);
+  expect(await si([a,b('10:01','50,00','Plenergy','Visa Electrón')])).toEqual([true,false]);
+  expect(await si([a,b('10:01','50,00','Plenergy','Revolut Visa')])).toEqual([true,true]);   // misma tarjeta y otro nombre: no se toca
+  expect(await si([a,b('10:01','49,00','Plenergy','Visa Electrón')])).toEqual([true,true]);
+  expect(await si([a,b('10:20','50,00','Plenergy','Visa Electrón')])).toEqual([true,true]);
+  expect(await si([a,b('10:01','50,00','Bar Sol','Visa Electrón')])).toEqual([true,true]);
+  expect(e).toEqual([]);
+});

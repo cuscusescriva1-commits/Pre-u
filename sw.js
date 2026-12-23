@@ -3,7 +3,7 @@
 // No toca localStorage, no sincroniza datos y nunca recarga una pantalla abierta.
 const SCOPE = new URL(self.registration.scope);
 const PREFIJO = 'presu:' + SCOPE.href + ':';
-const VERSION = PREFIJO + 'presu-v37';
+const VERSION = PREFIJO + 'presu-v38';
 const absoluta = ruta => new URL(ruta, SCOPE).href;
 const SHELL = absoluta('index.html');
 const ARCHIVOS = ['index.html','manifest.webmanifest','iconos/apple-touch-icon.png',

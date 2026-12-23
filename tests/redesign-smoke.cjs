@@ -101,8 +101,13 @@ function smoke(){
   check('calendario construye solo historial solicitado y reutiliza cifras',()=>{
     reset();D.creado=masDias(h,-400);D.movimientos=Array.from({length:100},(_,i)=>({id:'m'+i,fecha:masDias(h,-i-1),tipo:'gasto',importe:1,desc:'Ejemplo',cat:'Comida',cuenta:'a'}));
     const k=datosCalendario(),actual=inicioPeriodo(h,D.periodo),pasado=k.hist.filter(r=>r.ini<actual),indice=indiceMovimientosDia(D.movimientos);
-    const cero=loQuePaso(pasado,0,indice,h),ocho=loQuePaso(pasado,8,indice,h);
-    return pasado.length>8&&cero.length===0&&ocho.length===8&&ocho[7].ini===pasado[pasado.length-1].ini&&ocho[7].filas.length>0;
+    const real=loQuePaso;let n=0;loQuePaso=(...a)=>{n++;return real(...a);};
+    try{
+      calMes=null;calDia=null;calSel=null;vistaCalendario();const cero=n;            // al abrir: ninguna semana pasada
+      const r=pasado[pasado.length-1];calSel=r.ini;vistaCalendario();const una=n;calSel=null; // al tocar una: solo esa
+      const x=real(r,indice,h);
+      return pasado.length>8&&cero===0&&una===1&&x.ini===r.ini&&x.queda===r.queda&&x.filas.length>0&&x.filas.every(z=>z.f>=r.ini&&z.f<=r.fin);
+    }finally{loQuePaso=real;}
   });
   return results;
 }
