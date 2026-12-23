@@ -7862,6 +7862,40 @@ function pgJugada(i, r, c) {
   }
 }
 
+// Botón «atrás» de Android: vuelve un paso dentro de la app en vez de salirse.
+// El historial del navegador copia la profundidad de la pantalla. Solo en Android: en iPhone no hace falta.
+if (/Android/i.test(navigator.userAgent)) {
+  const profundidad = () => {
+    let n = $('hoja') ? 1 : 0;
+    if (!leer('presu')) return n + B.paso;
+    if (entradaAbierta) n++;
+    if (vista === 'ajustes') n += 1 + (vistaAntesAjustes !== 'inicio' ? 1 : 0) + (subAj ? 1 : 0);
+    else if (vista !== 'inicio') n++;
+    return n;
+  };
+  const unPasoAtras = () => {
+    if ($('hoja')) return cerrarHoja();
+    if (!leer('presu')) { if (B.paso > 0) ir(-1); return; }
+    if (entradaAbierta) return mostrarEntrada(false);
+    if (vista === 'ajustes') return subAj ? irAjuste('') : irA(vistaAntesAjustes || 'inicio');
+    if (vista !== 'inicio') irA('inicio');
+  };
+  const apuntados = () => (history.state && history.state.presu) || 0;
+  let recortando = false;
+  // Chrome solo respeta las entradas creadas después de un toque, por eso se apuntan aquí.
+  const igualar = () => {
+    if (recortando) return;
+    const n = apuntados(), p = profundidad();
+    if (p > n) for (let i = n + 1; i <= p; i++) history.pushState({ presu: i }, '');
+    else if (p < n) { recortando = true; history.go(p - n); }
+  };
+  ['click', 'pointerup', 'keyup'].forEach(t => document.addEventListener(t, () => setTimeout(igualar, 0), true));
+  window.addEventListener('popstate', () => {
+    if (recortando) { recortando = false; return; }
+    unPasoAtras();
+  });
+}
+
 // Para que se pueda instalar y abra sin internet (solo funciona en un servidor, como GitHub Pages o el simulador)
 // La versión nueva ya está descargada; solo se recarga cuando la persona pulsa.
 function avisarVersion(){
