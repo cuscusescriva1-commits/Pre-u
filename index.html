@@ -3793,6 +3793,16 @@ function categoriaEscrita(texto) {
 }
 // 🤖 Gastos que se repiten y aún no son fijos. Solo se propone: nunca se añade sin que la persona diga que sí.
 // Cada mes: 2 veces con el mismo importe, o 3 con importe parecido. Cada semana: 4 veces casi iguales.
+// (23/12, Carles: le preguntó por el kebab) Comer mucho kebab es una costumbre, no una cuota: comida, súper, fiesta, ropa… no se proponen nunca,
+// salvo que el nombre sea claramente una cuota. Si no se sabe qué es, tiene que repetirse 3 veces exactamente igual.
+const ES_CUOTA = /\b(gimnasio|gym|cuota|abono|suscripci[oó]n|alquiler|hipoteca|comunidad|seguro|pr[eé]stamo|luz|agua|gas|internet|fibra|wifi|m[oó]vil|tel[eé]fono|netflix|spotify|hbo|max|disney|icloud|youtube|prime|chatgpt|claude|playstation plus|game pass|academia|clases?|autoescuela|psic[oó]log[oa]|patreon)\b/;
+const CAT_COSTUMBRE = ['Comida', 'Súper', 'Ocio', 'Fiesta', 'Transporte', 'Ropa', 'Viajes', 'Regalos'];
+const CAT_CUOTA = ['Casa', 'Suscripciones', 'Salud', 'Estudios'];
+function tipoRepetido(k, cat) {
+  if (ES_CUOTA.test(k)) return 'cuota';
+  if (CAT_COSTUMBRE.includes(cat) || [...PISTAS_MANO, ...PISTAS].some(([c, re]) => CAT_COSTUMBRE.includes(c) && re.test(k))) return 'costumbre';
+  return CAT_CUOTA.includes(cat) ? 'cuota' : 'duda';
+}
 function fijoDetectado(h = hoyIso()) {
   const g = new Map(), desde = masDias(h, -130), no = D.fijoNo || {};
   const yaFijo = D.fijos.filter(x => !x.hasta || x.hasta >= h).map(x => x.nombre.trim().toLowerCase());
@@ -3805,12 +3815,14 @@ function fijoDetectado(h = hoyIso()) {
   let mejor = null;
   g.forEach((l, k) => {
     l.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
-    const n = l.length, ult = l[n - 1], pasos = l.slice(1).map((m, i) => Math.round((aUTC(m.fecha) - aUTC(l[i].fecha)) / 864e5));
+    const n = l.length, ult = l[n - 1], tipo = tipoRepetido(k, ult.cat);
+    if (tipo === 'costumbre') return;
+    const duda = tipo === 'duda', pasos = l.slice(1).map((m, i) => Math.round((aUTC(m.fecha) - aUTC(l[i].fecha)) / 864e5));
     const parecido = q => l.every(m => Math.abs(m.importe - ult.importe) <= Math.max(.01, ult.importe * q));
     const quieto = Math.round((aUTC(h) - aUTC(ult.fecha)) / 864e5);
     let frec = '';
-    if (n >= 2 && pasos.every(x => x >= 26 && x <= 35) && quieto <= 35 && (parecido(0) || n >= 3 && parecido(.15))) frec = 'mes';
-    else if (n >= 4 && pasos.every(x => x >= 6 && x <= 8) && quieto <= 8 && parecido(.05)) frec = 'semana';
+    if (n >= (duda ? 3 : 2) && pasos.every(x => x >= 26 && x <= 35) && quieto <= 35 && (parecido(0) || !duda && n >= 3 && parecido(.15))) frec = 'mes';
+    else if (n >= 4 && pasos.every(x => x >= 6 && x <= 8) && quieto <= 8 && parecido(duda ? 0 : .05)) frec = 'semana';
     if (frec && (!mejor || ult.importe > mejor.importe)) mejor = { k, frec, nombre: ult.desc.trim().slice(0, 30), importe: ult.importe, cat: ult.cat, cuenta: ult.cuenta, ultima: ult.fecha, dia: frec === 'mes' ? +ult.fecha.slice(8) : diaSemana(ult.fecha), n };
   });
   return mejor;

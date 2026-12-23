@@ -39,3 +39,14 @@ test('decir que sí crea el fijo una vez, sin contar dos veces lo ya pagado',asy
 test('decir que no lo calla para siempre y no toca el dinero',async({page})=>{
   const e=await abrir(page,base([g('Gimnasio',30,50),g('Gimnasio',30,20)]));await page.locator('#iFijoNo').click();await page.reload();await expect(page.locator('#iFijoCaja')).toHaveCount(0);expect((await D(page)).fijos).toHaveLength(0);expect(e).toEqual([]);
 });
+test('una costumbre no es una cuota: kebab, cenas, súper o copas nunca se proponen',async({page})=>{
+  const e=await abrir(page,base([]));const mes=(d,c,i=8)=>[g(d,i,80,c),g(d,i,50,c),g(d,i,20,c)],sem=(d,c)=>[23,16,9,2].map(n=>g(d,8,n,c));
+  for(const [d,c] of [['Kebab','Comida'],['Kebab','Otros'],['kebab con amigos','Otros'],['Cena','Comida'],['Mercadona','Súper'],['Mercadona','Otros'],['Copas','Fiesta'],['Cine','Ocio'],['Gasolina','Transporte'],['Zara','Ropa'],['Chuches','Comida']]){
+    expect(await det(page,mes(d,c)),d+' '+c).toBeNull();expect(await det(page,sem(d,c)),d+' '+c).toBeNull();expect(await det(page,[g(d,8,50,c),g(d,8,20,c)]),d+' '+c).toBeNull();
+  }
+  // Las cuotas de verdad sí, aunque estén en Ocio, Comida u Otros
+  for(const [d,c] of [['Netflix','Ocio'],['Spotify','Otros'],['Abono transporte','Transporte'],['Alquiler','Casa'],['Dentista','Salud'],['Seguro moto','Otros']])expect((await det(page,[g(d,20,50,c),g(d,20,20,c)]))?.[1],d).toBe('mes');
+  // Si no se sabe qué es: con 2 no basta, con 3 iguales sí, con 3 parecidos no
+  expect(await det(page,[g('Pepe',20,50),g('Pepe',20,20)])).toBeNull();expect((await det(page,mes('Pepe','Otros',20)))?.[1]).toBe('mes');expect(await det(page,[g('Pepe',20,80),g('Pepe',21,50),g('Pepe',20,20)])).toBeNull();
+  expect(e).toEqual([]);
+});
