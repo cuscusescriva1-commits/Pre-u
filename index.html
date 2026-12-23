@@ -2214,6 +2214,7 @@ function planAnual(d, P, hoy, hastaP) {
 
 // Movimientos que llevan dinero a otro sitio: ingresos extra con destino y lo que apartas de lo que te sobró (tipo 'apartar', 27/10)
 const conDestino = x => x.tipo === 'ingreso' || x.tipo === 'apartar';
+const aLoAhorrado = x => x.tipo === 'apartar' && x.destino === 'ahorrado';
 
 // Índices efímeros por render/cálculo: no cachean datos financieros entre cambios.
 function indiceMovimientosDia(movimientos) {
@@ -2379,6 +2380,8 @@ function calcular(d, hoy = hoyIso(), hasta, hist) {   // hist (opcional): array 
   // 🎁 Caprichos (📅 Progreso): dinero sacado de lo ahorrado para gastar una semana (ya cuenta en esa semana como ingreso extra)
   // 💰 Lo ahorrado que has usado (sumado a una semana o repartido): sale de lo ahorrado
   ahorrado -= d.movimientos.filter(x => (x.origen === 'capricho' || x.origen === 'ahorrado') && x.fecha <= finPeriodo(actual, P)).reduce((s, x) => s + x.importe, 0);
+  // ➕ Lo que metes tú en lo ahorrado cuando quieres (23/12): 'apartar' con destino 'ahorrado'
+  ahorrado += d.movimientos.filter(x => aLoAhorrado(x) && x.fecha <= finPeriodo(actual, P)).reduce((s, x) => s + x.importe, 0);
   return Object.assign(res, { ahorrado: r2(ahorrado), hucha, aHucha, pendientes, gastarQueda, inicialQueda, repartosQueda, gastosRepQueda,
     apartadoAnual: anual.apartado, proximosAnual: anual.proximos, objAcc, objAccIni: objAccIni || objAcc, objetivosAhorrado });
 }
@@ -2986,7 +2989,9 @@ function vistaInicio() {
   if (c.fijos) filas.push(['Gastos fijos', '−' + eur(c.fijos)]);
   if (c.aAnual) filas.push(['🗓️ Para lo de cada año', (c.aAnual > 0 ? '−' : '+') + eur(Math.abs(c.aAnual))]);
   if (c.aRepartos) filas.push(['📅 Gastos repartidos', '−' + eur(c.aRepartos)]);
-  if (c.aApartar) filas.push(['🎉 Apartado de lo que te sobró', '−' + eur(c.aApartar)]);
+  const metido = r2(D.movimientos.filter(m => aLoAhorrado(m) && m.fecha >= c.ini && m.fecha <= c.fin).reduce((t, m) => t + m.importe, 0));
+  if (metido) filas.push(['💰 A lo ahorrado', '−' + eur(metido)]);
+  if (r2(c.aApartar - metido)) filas.push(['🎉 Apartado de lo que te sobró', '−' + eur(r2(c.aApartar - metido))]);
   if (c.aObjetivos) filas.push(['🎯 Para tus objetivos', '−' + eur(c.aObjetivos)]);
   if (Math.abs(c.arrastre) >= .005) filas.push([mes ? 'Del mes pasado' : c.repDeuda > 0.004 ? 'Lo que faltaba, repartido hasta el cobro' : 'De la semana pasada', (c.arrastre > 0 ? '+' : '−') + eur(Math.abs(c.arrastre))]);
   // 📉 Lo que arrastrabas en negativo y decidiste repartir (q04): sale aparte de los ingresos extra
@@ -3687,7 +3692,7 @@ function hojaUsarAhorrado(alCambiar) {
   abrirHoja(() => ({
     html: `<h2>💰 ${alCambiar ? '¿Qué hacemos con lo ahorrado?' : 'Usar lo ahorrado'}</h2>
       <p class="ayuda">${alCambiar ? `Desde ahora, lo que te sobre pasará ${mes ? 'al mes siguiente' : 'a la semana siguiente'}. Los <b>${eur(total)}</b> que ya tienes ahorrados pasan a tu dinero para gastar.`
-        : `Tienes <b>${eur(total)}</b> que te han sobrado otras ${mes ? 'veces' : 'semanas'}.`}</p>
+        : `Tienes <b>${eur(total)}</b> ahorrados.`}</p>
       ${alCambiar ? '' : `<div class="tarjeta">
         <div class="etq" style="margin-top:0;text-align:center">¿Cuánto quieres usar?</div>
         <input id="uImp" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(E.importe)}">
@@ -3717,6 +3722,34 @@ function hojaUsarAhorrado(alCambiar) {
     }
   }));
 }
+// ---------- ➕ Meter en lo ahorrado, cuando quieras (23/12, pedido por Carles) ----------
+// Sale de lo que te queda este periodo y suma a 💰 Ahorrado. No toca ninguna cuenta: el dinero sigue en el banco.
+function hojaMeterAhorrado() {
+  const mes = D.periodo === 'mes', h = hoyIso(), queda = Math.max(0, r2(calcular(D).queda));
+  const esteP = mes ? 'este mes' : 'esta semana';
+  let importe = '';
+  abrirHoja(() => ({
+    html: `<h2>➕ Meter en Ahorrado</h2>
+      <p class="ayuda">${queda > 0 ? `Te quedan <b>${eur(queda)}</b> ${esteP}. Lo que guardes deja de contar para gastar.` : `Ahora no te queda dinero ${esteP} para guardar.`}</p>
+      ${queda > 0 ? `<div class="tarjeta"><div class="etq" style="margin-top:0;text-align:center">¿Cuánto quieres guardar?</div>
+        <input id="mtImp" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0 €" value="${esc(importe)}">
+        <div class="chips centrados"><button class="chip" id="mtTodo">Todo · ${eur(queda)}</button></div></div>` : ''}
+      <div class="botones-hoja">${queda > 0 ? '<button class="boton" id="hGuardar">Guardar</button>' : ''}<button class="boton sec" id="hCancelar">${queda > 0 ? 'Cancelar' : 'Cerrar'}</button></div>`,
+    montar() {
+      if (!$('mtImp')) return;
+      $('mtImp').oninput = e => { importe = e.target.value; };
+      $('mtTodo').onclick = () => { importe = fmtImporte(queda); $('mtImp').value = importe; };
+      $('hGuardar').onclick = () => {
+        const n = r2(num(importe) || 0);
+        if (!(n > 0)) return aviso('Escribe cuánto quieres guardar');
+        if (n > queda + 0.004) return aviso('Solo te quedan ' + eur(queda));
+        D.movimientos.push({ id: nuevoId(), tipo: 'apartar', importe: n, desc: '💰 A lo ahorrado', cuenta: cuentaApp(D.ultimaCuenta), fecha: h, ts: Date.now(), sinCuenta: true, destino: 'ahorrado' });
+        guardarDatos(); cerrarHoja(); aviso('Guardado en Ahorrado 💰'); pintarApp();
+      };
+    }
+  }));
+}
+
 // ---------- 🎉 Te ha sobrado mucho de antes: apartarlo (27/10, decidido por Carles) ----------
 // Se guarda como movimiento tipo 'apartar' (sin tocar ninguna cuenta): sale de este periodo y va a la hucha, a un objetivo
 // o se reparte entre las semanas que quedan hasta una fecha. Borrarlo en Movimientos lo devuelve.
@@ -3778,8 +3811,8 @@ function hojaApartarSobra(total) {
 function hojaDeAhorrado(m) {
   const ap = m.tipo === 'apartar';
   abrirHoja(() => ({
-    html: `<h2>${ap ? '🎉 Apartado de lo que te sobró' : '💰 De lo ahorrado'}</h2>
-      <p class="ayuda">${eur(m.importe)} que ${ap ? 'apartaste de lo que te sobró' : 'sacaste de lo ahorrado'} el ${fechaCorta(m.fecha)}.${m.destino ? '<br>' + esc(textoDestino(m)) + '.' : ''}<br>Si lo borras, ${ap ? 'vuelve a lo que te queda' : 'vuelve a lo ahorrado'}.</p>
+    html: `<h2>${aLoAhorrado(m) ? '💰 A lo ahorrado' : ap ? '🎉 Apartado de lo que te sobró' : '💰 De lo ahorrado'}</h2>
+      <p class="ayuda">${eur(m.importe)} que ${aLoAhorrado(m) ? 'metiste en lo ahorrado' : ap ? 'apartaste de lo que te sobró' : 'sacaste de lo ahorrado'} el ${fechaCorta(m.fecha)}.${m.destino ? '<br>' + esc(textoDestino(m)) + '.' : ''}<br>Si lo borras, ${ap ? 'vuelve a lo que te queda' : 'vuelve a lo ahorrado'}.</p>
       <div class="botones-hoja"><button class="boton rojo-txt" id="hBorrar">Borrar</button><button class="boton sec" id="hCancelar">Cerrar</button></div>`,
     montar() { $('hBorrar').onclick = () => borrarMovimiento(m.id, cerrarHoja); }
   }));
@@ -4211,6 +4244,7 @@ function textoDestino(m) {
   if (esRepartido(m)) { const t = tramoGasto(m, D.periodo), mes = D.periodo === 'mes';
     return '📅 Repartido en ' + t.n + (mes ? (t.n === 1 ? ' mes' : ' meses') : (t.n === 1 ? ' semana' : ' semanas')) + ' · unos ' + eur(parteDe(m.importe, t.n, 0)) + (mes ? ' al mes' : ' a la semana'); }
   if (m.destino === 'hucha') return '🐷 A la hucha';
+  if (m.destino === 'ahorrado') return '💰 A lo ahorrado';
   if (m.destino === 'repartir') { const t = tramoDeMov(m, D.periodo); return '📅 Repartido hasta el ' + fechaLarga(m.hasta) + ' · unos ' + eur(parteDe(m.importe, t.n, 0)) + (D.periodo === 'mes' ? ' al mes' : ' a la semana'); }
   if (m.destino === 'objetivo') { const o = (D.objetivos || []).find(x => x.id === m.obj); return '🎯 A «' + (o ? o.nombre : 'tu objetivo') + '»'; }
   return '';
@@ -4308,7 +4342,7 @@ function vistaMovimientos() {
       <div class="cant">${eur(m.importe)}</div>
       <button class="borrar" aria-label="Borrar">✕</button>
     </div>` : `<div class="mov" data-id="${m.id}">
-      <div class="ico">${m.tipo === 'ingreso' ? '💶' : m.tipo === 'apartar' ? '🎉' : emojiCat(m.cat)}</div>
+      <div class="ico">${m.tipo === 'ingreso' ? '💶' : m.tipo === 'apartar' ? (aLoAhorrado(m) ? '💰' : '🎉') : emojiCat(m.cat)}</div>
       <div class="txt"><b>${esc(m.desc)}</b><span>${m.tipo === 'ingreso' ? (m.origen === 'ahorrado' ? 'De tu ahorro' : m.origen === 'repartoNeg' ? 'Para salir del negativo' : 'Extra') : m.tipo === 'apartar' ? 'Apartado' : esc(m.cat)} · ${fechaFila(m.fecha, m.fecha < primero)}${variasCtas && !m.sinCuenta ? ' · ' + esc(nombreCta(m.cuenta)) : ''}${m.hucha ? ' · 🐷 Hucha' : ''}</span>${(m.destino && m.destino !== 'banco') || esRepartido(m) ? `<div class="estado">${esc(textoDestino(m))}</div>` : esProgramado(m) && m.fecha > h ? '<div class="estado">📌 Programado</div>' : ''}</div>
       <div class="cant ${m.tipo === 'ingreso' ? 'mas' : ''}">${m.tipo === 'ingreso' ? '+' : '−'}${eur(m.importe)}</div>
       <button class="borrar" aria-label="Borrar">✕</button>
@@ -4375,6 +4409,7 @@ function borrarMovimiento(id, despues) {
   const m = D.movimientos.find(x => x.id === id);
   const x = m && m.deuda ? D.deudas.find(d => d.id === m.deuda) : null;   // pago de una deuda: al borrarlo, la deuda vuelve a estar pendiente
   const ob = m && m.objetivo ? (D.objetivos || []).find(o => o.id === m.objetivo && o.cerradoEn) : null;   // gasto de «Usar el dinero»
+  if (m && aLoAhorrado(m) && m.importe > calcular(D).ahorrado + 0.004) return aviso('Ya has usado parte de ese ahorro: borra antes lo que sacaste');
   if (!m || !confirm('¿Borrar «' + m.desc + '» (' + eur(m.importe) + ')?' + (x ? '\nLa deuda con ' + x.persona + ' volverá a estar pendiente.' : '')
     + (ob ? '\n«' + ob.nombre + '» volverá a estar como antes de usar el dinero.' : ''))) return;
   if (x) x.pagos = x.pagos.filter(p => p.mov !== m.id);
@@ -5096,7 +5131,7 @@ function vistaResumen() {
   // Ahorros
   const ahorros = [];
   const conAhorrado = c.ahorrado > 0.004;
-  if (D.sobrante === 'ahorro' || conAhorrado) ahorros.push(['💰', 'Ahorrado', conAhorrado ? 'Lo que te ha sobrado otras ' + (mes ? 'veces' : 'semanas') + ' · toca para usarlo' : 'Lo que te sobre se irá guardando aquí', eur(c.ahorrado), conAhorrado ? 'rAhorrado' : '']);
+  ahorros.push(['💰', 'Ahorrado', conAhorrado ? 'Lo que tienes guardado · toca para usarlo' : D.sobrante === 'ahorro' ? 'Lo que te sobre se irá guardando aquí' : 'Guarda aquí lo que quieras', eur(c.ahorrado), conAhorrado ? 'rAhorrado' : '']);
   if (c.apartadoAnual > 0.004 || (c.proximosAnual || []).length) {
     const px = c.proximosAnual || [];
     ahorros.push(['🗓️', 'Para lo de cada año', px.length === 1 ? esc(px[0].it.nombre) + ' · se paga el ' + fechaLarga(px[0].fecha) : px.length ? px.length + ' gastos · el próximo, ' + esc(px[0].it.nombre) + ' el ' + fechaLarga(px[0].fecha) : 'Lo que llevas apartado', eur(c.apartadoAnual)]);
@@ -5179,7 +5214,7 @@ function vistaResumen() {
           : `<div class="vacio">${vacioTxt}</div>`}
       </div>
 
-      ${ahorros.length ? `<div class="tarjeta"><div class="tit-tarjeta">Tus ahorros</div>${ahorros.map(fila).join('')}</div>` : ''}
+      ${ahorros.length ? `<div class="tarjeta"><div class="tit-tarjeta">Tus ahorros</div>${ahorros.map(fila).join('')}<button class="boton contorno" id="rMeter" style="margin-top:14px">➕ Meter en Ahorrado</button></div>` : ''}
 
       ${objetivosVivos().length ? tarjetaObjetivos(c) : ''}
 
@@ -5199,6 +5234,7 @@ function vistaResumen() {
 `,
     montar() {
       if ($('rAhorrado')) $('rAhorrado').onclick = () => hojaUsarAhorrado();
+      if ($('rMeter')) $('rMeter').onclick = () => hojaMeterAhorrado();
       if ($('rSaldos')) $('rSaldos').onclick = () => hojaCuadrar();
       if ($('rCuadrar')) $('rCuadrar').onclick = () => hojaCuadrar();
       if ($('rObjNuevo')) $('rObjNuevo').onclick = () => hojaObjetivo(null, ctxApp(null));
