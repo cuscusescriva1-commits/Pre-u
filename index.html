@@ -1988,10 +1988,26 @@ const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
 // Periodos: una semana empieza en lunes; un mes, el día que cobras (DIA_MES; 1 = mes normal).
 // Ej.: si cobras el 27, «tu mes» va del 27 al 26 del mes siguiente. Si el mes es más corto, el último día.
 let DIA_MES = 1;
-const fijarDiaMes = d => { DIA_MES = (d && d.diaMes) || 1; };
+// 💼 «Cobro en días distintos» (23/12, pedido por Carles): el mes empieza el día que pulsas «Ya he cobrado».
+// d.cobroLibre = { desde, serie (el sueldo), fechas: [días en que has cobrado], apagado? }
+let LIBRE = null;
+const fijarDiaMes = d => { DIA_MES = (d && d.diaMes) || 1; LIBRE = (d && d.periodo === 'mes' && d.cobroLibre) || null; };
+const otroMes = (m, k) => { for (; k > 0; k--) m = mesSiguiente(m); for (; k < 0; k++) m = primeroDe(masDias(m, -1)); return m; };
+// A qué mes pertenece un cobro: al que tiene el día habitual más cercano (el 31 dic es el de diciembre; el 2 ene, también)
+const mesCobro = f => [-1, 0, 1].map(k => otroMes(primeroDe(f), k)).sort((a, b) => Math.abs(aUTC(diaEnMes(a, DIA_MES)) - aUTC(f)) - Math.abs(aUTC(diaEnMes(b, DIA_MES)) - aUTC(f)))[0];
+// El día que empieza de verdad el mes de cobro de m: el que cobraste; si aún no has cobrado y ya tocaba, se alarga el anterior (15 días como mucho)
+function inicioReal(m) {
+  const nom = diaEnMes(m, DIA_MES), x = LIBRE.fechas.find(f => mesCobro(f) === m);
+  if (x) return x;
+  if (!LIBRE.apagado && nom > LIBRE.desde) { const h = hoyIso(); if (nom <= h && aUTC(h) - aUTC(nom) <= 15 * 864e5) return masDias(h, 1); }
+  return nom;
+}
+const esSueldoLibre = it => !!LIBRE && it.frec === 'mes' && (it.serie || it.id) === LIBRE.serie;
 const diaEnMes = (s, dia) => { const [y, m] = s.split('-').map(Number); return s.slice(0, 8) + String(Math.min(dia, diasDelMes(y, m))).padStart(2, '0'); };
-const inicioCiclo = s => { const c = diaEnMes(s, DIA_MES); return s >= c ? c : diaEnMes(masDias(primeroDe(s), -1), DIA_MES); };
-const cicloSiguiente = c => diaEnMes(mesSiguiente(c), DIA_MES);
+const inicioCiclo = s => {
+  if (LIBRE) return [-2, -1, 0, 1].map(k => inicioReal(otroMes(primeroDe(s), k))).filter(f => f <= s).sort().pop();
+  const c = diaEnMes(s, DIA_MES); return s >= c ? c : diaEnMes(masDias(primeroDe(s), -1), DIA_MES); };
+const cicloSiguiente = c => LIBRE ? [-1, 0, 1, 2, 3].map(k => inicioReal(otroMes(primeroDe(c), k))).filter(f => f > c).sort()[0] : diaEnMes(mesSiguiente(c), DIA_MES);
 const finCiclo = c => masDias(cicloSiguiente(c), -1);
 const inicioPeriodo = (s, P) => P === 'mes' ? inicioCiclo(s) : lunesDe(s);
 const finPeriodo = (ini, P) => P === 'mes' ? finCiclo(ini) : masDias(ini, 6);
@@ -2026,6 +2042,14 @@ function fechasDe(item, desde, hasta) {
   if (item.hasta && item.hasta < hasta) hasta = item.hasta;
   const r = [];
   if (desde > hasta) return r;
+  if (esSueldoLibre(item)) {   // el sueldo cae el día que empieza cada mes
+    for (let m = otroMes(primeroDe(desde), -1); m <= otroMes(primeroDe(hasta), 1); m = mesSiguiente(m)) {
+      const nueva = diaEnMes(m, DIA_MES) > LIBRE.desde || LIBRE.fechas.some(f => mesCobro(f) === m);
+      const f = nueva ? inicioReal(m) : diaEnMes(m, item.dia);
+      if (f >= desde && f <= hasta) r.push(f);
+    }
+    return r;
+  }
   if (item.frec === 'semana') {
     for (let f = masDias(lunesDe(desde), (item.dia || 1) - 1); f <= hasta; f = masDias(f, 7)) if (f >= desde) r.push(f);
   } else if (item.frec === 'año') {   // 🗓️ cada año: un día de un mes (si el mes es más corto, el último día)
@@ -2058,7 +2082,7 @@ function contarPeriodos(a, b, P) {
     const ta = aUTC(a), tb = aUTC(b);
     if (Number.isFinite(ta) && Number.isFinite(tb) && deUTC(ta) === a && deUTC(tb) === b) {
       if (P !== 'mes') return Math.floor((tb - ta) / (7 * 864e5)) + 1;
-      if (+a.slice(0,4) >= 1000 && Number.isInteger(DIA_MES) && DIA_MES >= 1 && DIA_MES <= 31) {
+      if (!LIBRE && +a.slice(0,4) >= 1000 && Number.isInteger(DIA_MES) && DIA_MES >= 1 && DIA_MES <= 31) {
         const meses = (+b.slice(0,4) - +a.slice(0,4)) * 12 + +b.slice(5,7) - +a.slice(5,7);
         return meses + 1 - (meses > 0 && b < diaEnMes(b,DIA_MES) ? 1 : 0);
       }
@@ -3119,6 +3143,7 @@ ${panel.html}    <div class="inicio-metricas">
     ${(fg => fg ? `<div class="tarjeta cuadra-aviso"><div class="ca-txt"><b>💸 ${fg.queda > 0 ? 'Lo que repartías se acaba el ' + fechaLarga(fg.hasta) : 'Lo que repartías se acaba ' + (mes ? 'este mes' : 'esta semana')}</b>
       <span>Ahora son ${eur(fg.cuota)} ${mes ? 'al mes' : 'a la semana'} de ${fg.tipo === 'inicial' ? 'lo que tenías' : 'tus ahorros'}. Desde el ${fechaCorta(siguientePeriodo(fg.ult, D.periodo))} ya no se sumarán${fg.queda > 0 ? '. ¿Lo alargamos?' : '.'}</span></div>
       <div class="ca-bot">${fg.queda > 0 ? '<button class="mini-b si" id="iAlargar">Alargar</button><button class="mini-b" id="iAlargarNo">No hace falta</button>' : '<button class="mini-b" id="iAlargarNo">Entendido</button>'}</div></div>` : '')(vuelta ? null : fgA)}
+    ${tarjetaCobro()}
     ${vuelta ? '' : tarjetaObj + tarjetaCubrir + tarjetaNeg + tarjetaEf + tarjetaSobra + tarjetaFijo}
     ${(j => j ? `<div class="tarjeta cuadra-aviso justo-aviso"><div class="ca-txt"><b>⚠️ ${mes ? 'El mes que viene' : 'La semana que viene'} irás justo</b>
       <span>${j.x < -0.004 ? 'Te faltarán unos ' + eur(-j.x) : 'Te quedarán unos ' + eur(j.x)} ${textoRango(j.sig, j.fin).replace(/^Del/, 'del')}, porque tienes ${j.progs.map(m => '📌 ' + esc(m.desc) + ' (' + eur(m.importe) + ')').join(', ')}.</span></div>
@@ -3168,6 +3193,7 @@ ${panel.html}    <div class="inicio-metricas">
         D.cuadreAplazado = largo ? masDias(hoyIso(), largo) : hoyIso();
         guardarDatos(); aviso(D.cuadreMensual ? 'Vale, te lo recordaremos dentro de un mes' : largo ? 'Vale, te lo recordaremos en 2 semanas' : 'Te lo recordaremos mañana'); pintarApp();
       };
+      if ($('iCobrado')) $('iCobrado').onclick = hojaCobro;
       if ($('iCubrir')) $('iCubrir').onclick = () => {
         D.movimientos.push({ id: nuevoId(), tipo: 'ingreso', importe: cubrir, desc: '💰 De lo ahorrado (para cubrir lo de antes)', cuenta: cuentaApp(D.ultimaCuenta), fecha: h, ts: Date.now(), sinCuenta: true, origen: 'ahorrado' });
         guardarDatos(); aviso('Cubierto con lo ahorrado: +' + eur(cubrir)); pintarApp();
@@ -3673,6 +3699,64 @@ function hojaRepartirGasto(imp, m) {
       };
     }
   }));
+}
+
+// ---------- 💼 Cobro en días distintos ----------
+const sueldoPrincipal = () => D.ingresos.filter(x => x.frec === 'mes' && !x.hasta).sort((a, b) => b.importe - a.importe)[0];
+const sueldoLibre = () => D.ingresos.find(x => !x.hasta && esSueldoLibre(x));
+// El mes nuevo empieza el día f. Lo que guardaste a mano desde ese día era del mes que se cierra.
+function empezarMes(it, f, cambio) {
+  const nom = diaEnMes(mesCobro(f), DIA_MES);
+  delete D.cambios[clave(it, nom)];
+  D.cobroLibre.fechas.push(f); D.cobroLibre.fechas.sort();
+  D.cambios[clave(it, f)] = cambio;
+  D.movimientos.forEach(m => { if (aLoAhorrado(m) && m.fecha >= f) m.fecha = masDias(f, -1); });
+}
+function activarCobroLibre() {
+  const it = sueldoPrincipal(), h = hoyIso();
+  if (!it) return aviso('Primero añade tu sueldo en Ingresos');
+  const serie = it.serie || it.id, antes = D.cobroLibre;
+  D.cobroLibre = { desde: antes ? antes.desde : h, serie, fechas: antes ? antes.fechas : [] };
+  fijarDiaMes(D);
+  // Si ya habías dicho que este mes te llegó antes de su día, el mes nuevo empezó ese día
+  const nom = diaEnMes(mesCobro(h), DIA_MES), c = D.cambios[clave(it, nom)];
+  if (nom > h && c && !c.no && c.llego && c.llego <= h) empezarMes(it, c.llego, c);
+  guardarDatos(); aviso('Activado: el mes empieza cuando cobras ✓'); pintarApp();
+}
+function desactivarCobroLibre() { D.cobroLibre.apagado = true; guardarDatos(); aviso('Desactivado: vuelve a empezar el día ' + DIA_MES); pintarApp(); }
+function hojaCobro() {
+  const it = sueldoLibre(); if (!it) return aviso('No encuentro tu sueldo en Ingresos');
+  const h = hoyIso();
+  let txt = fmtImporte(it.importe);
+  abrirHoja(() => ({
+    html: `<h2>💼 Ya he cobrado</h2>
+      <p class="ayuda">Hoy empieza tu mes nuevo. Lo que haya sobrado del anterior va ${D.sobrante === 'ahorro' ? 'a lo ahorrado' : D.sobrante === 'siguiente' ? 'a este mes' : 'a tus objetivos'}.</p>
+      <div class="tarjeta"><div class="etq" style="margin-top:0;text-align:center">¿Cuánto te ha llegado?</div>
+        <input id="cbImp" class="importe" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(txt)}"></div>
+      <div class="botones-hoja"><button class="boton" id="hGuardar">Empezar mes nuevo</button><button class="boton sec" id="hCancelar">Cancelar</button></div>`,
+    montar() {
+      $('cbImp').oninput = e => { txt = e.target.value; };
+      $('hGuardar').onclick = () => {
+        const n = r2(num(txt) || 0);
+        if (!(n > 0)) return aviso('Escribe cuánto te ha llegado');
+        fijarDiaMes(D);
+        if (LIBRE.fechas.some(f => mesCobro(f) === mesCobro(h))) { cerrarHoja(); return aviso('El cobro de este mes ya está apuntado'); }
+        siEraLoQueSobraba(it, h, n, () => {
+          const cambio = D.cambios[clave(it, h)] || llegada(n);
+          empezarMes(it, h, cambio); guardarDatos(); cerrarHoja(); aviso('Mes nuevo: +' + eur(n)); pintarApp();
+        });
+      };
+    }
+  }));
+}
+// Tarjeta de Inicio: desde 10 días antes de tu día habitual, hasta que dices que has cobrado
+function tarjetaCobro() {
+  fijarDiaMes(D);
+  if (!LIBRE || LIBRE.apagado || !sueldoLibre()) return '';
+  const h = hoyIso(), m = mesCobro(h), nom = diaEnMes(m, DIA_MES);
+  if (LIBRE.fechas.some(f => mesCobro(f) === m) || aUTC(nom) - aUTC(h) > 10 * 864e5) return '';
+  return `<div class="tarjeta cuadra-aviso"><div class="ca-txt"><b>💼 ¿Ya has cobrado?</b><span>Tu mes nuevo empieza el día que lo digas.</span></div>
+    <div class="ca-bot"><button class="mini-b si" id="iCobrado">Ya he cobrado</button></div></div>`;
 }
 
 // ---------- 💰 Usar lo ahorrado (27/10, decidido por Carles) ----------
@@ -4554,7 +4638,7 @@ function hojaFijo(x) {
       };
       $('hNo').onclick = () => { D.cambios[k] = { no: true }; listo(ing ? 'Vale, no lo contamos' : 'Vale, esta vez no se resta'); };
       // Llegó antes de su día (ej: la nómina de diciembre el 22 en vez del 30): cuenta en su semana/mes y en la cuenta desde hoy
-      if ($('hYa')) $('hYa').onclick = () => { const n = num(txt), v = r2(n > 0 ? n : it.importe); cerrarHoja(); siEraLoQueSobraba(it, f, v, () => { D.cambios[k] = llegada(v); listo('Apuntado: te ha llegado hoy ✓'); }); };
+      if ($('hYa')) $('hYa').onclick = () => { if (esSueldoLibre(it)) { cerrarHoja(); return hojaCobro(); } const n = num(txt), v = r2(n > 0 ? n : it.importe); cerrarHoja(); siEraLoQueSobraba(it, f, v, () => { D.cambios[k] = llegada(v); listo('Apuntado: te ha llegado hoy ✓'); }); };
       if ($('hNormal')) $('hNormal').onclick = () => { delete D.cambios[k]; listo('Cambio deshecho'); };
     }
   }));
@@ -6763,7 +6847,10 @@ function vistaAjustes() {
           <div class="etq">🎯 Lo que te sobre ${mes ? 'un mes' : 'una semana'} va</div>
           ${seg('jSobra', opcionesSobra(), D.sobrante)}
           ${D.sobrante === 'objetivos' ? `<p class="nota" style="margin:8px 2px 0">${objetivosVivos().length > 1 ? 'Se reparte entre tus objetivos según lo que le falta a cada uno.' : objetivosVivos().length ? 'Se suma a «' + esc(objetivosVivos()[0].nombre) + '».' : 'Ahora no tienes objetivos: lo que sobre se guarda como ahorro.'} Si ya los tienes completos, va al ahorro.</p>` : ''}
-          ${conDia ? `<button class="aj-dia" id="jDiaMes"><span>🗓️ Tu mes empieza el día <b>${DIA_MES}</b></span><span class="ir">›</span></button>` : ''}
+          ${conDia && !(LIBRE && !LIBRE.apagado) ? `<button class="aj-dia" id="jDiaMes"><span>🗓️ Tu mes empieza el día <b>${DIA_MES}</b></span><span class="ir">›</span></button>` : ''}
+          ${mes && sueldoPrincipal() ? `<div class="fila"><span>💼 Cobro en días distintos<small>El mes empieza cuando pulsas «Ya he cobrado»</small></span>
+            <button class="interruptor ${LIBRE && !LIBRE.apagado ? 'on' : ''}" id="jLibre" role="switch" aria-checked="${!!(LIBRE && !LIBRE.apagado)}" aria-label="Cobro en días distintos"></button></div>
+            ${LIBRE && !LIBRE.apagado ? '<button class="boton contorno" id="jCobrado">💼 Ya he cobrado</button>' : ''}` : ''}
         </div>
         <div class="sec-tit">Tu dinero</div>
         ${grupo(['ingresos', 'fijos', 'ahorros', 'objetivos', 'cuentas', 'categorias'])}
@@ -6859,7 +6946,9 @@ function vistaAjustes() {
         el.onblur = e => { if (!e.target.value.trim()) e.target.value = D.nombre; };
       });
       si('jTema', () => segmento('jTema', v => { aplicarTema(v); pintarApp(); }));
-      si('jDiaMes', el => el.onclick = hojaDiaMes);
+      si('jDiaMes', el => el.onclick = () => LIBRE && !LIBRE.apagado ? aviso('Con «Cobro en días distintos», el mes empieza cuando cobras') : hojaDiaMes());
+      si('jLibre', el => el.onclick = () => LIBRE && !LIBRE.apagado ? desactivarCobroLibre() : activarCobroLibre());
+      si('jCobrado', el => el.onclick = hojaCobro);
       si('jInicial', el => el.onclick = hojaInicial);
       si('jCopia', el => el.onclick = hacerCopia);
       si('jExcel', el => el.onclick = exportarExcel);
