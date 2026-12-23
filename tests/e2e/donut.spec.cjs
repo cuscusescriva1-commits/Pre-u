@@ -12,7 +12,7 @@ test('anillo de gastos: se dibuja, se transforma y acaba exacto',async({page})=>
   await page.waitForTimeout(1000);expect(await anim(page)).toBe(0);
   const L=2*Math.PI*78;expect(Math.abs(await total(page)-(L-3*2.2))).toBeLessThan(.2);
   await page.locator('#rcAnt').click();expect(await anim(page)).toBeGreaterThan(0);await page.waitForTimeout(700);expect(await anim(page)).toBe(0);
-  await page.locator('#rCat button[data-v="todo"]').click();expect(await anim(page)).toBeGreaterThan(0);await page.waitForTimeout(700);
+  await page.locator('#rCat button[data-v="ult"]').click();expect(await anim(page)).toBeGreaterThan(0);await page.waitForTimeout(700);
   await page.locator('#rcLista li button').first().click();await expect(page.locator('.donut .trozo.on')).toHaveCount(1);
   expect(await page.evaluate(()=>getComputedStyle(document.querySelector('.donut .trozo.on')).transform)).not.toBe('none');
   await page.locator('.barra button[data-v="movimientos"]').click();await page.locator('.barra button[data-v="resumen"]').click();expect(await anim(page)).toBeGreaterThan(0);
@@ -28,4 +28,14 @@ test('Resumen: sin objetivos va antes el banco; con objetivos, primero los objet
   await page.locator('#rObjNuevo').click();await expect(page.locator('#hoja')).toBeVisible();
   await page.evaluate(()=>{const d=JSON.parse(localStorage.presu);d.objetivos=[{id:'o1',nombre:'Viaje',emoji:'✈️',meta:300,fecha:'',creado:d.creado}];localStorage.presu=JSON.stringify(d);});
   await page.reload();await page.locator('.barra button[data-v="resumen"]').click();expect(await orden()).toBe(false);await expect(page.locator('#rObjetivos')).toHaveCount(1);expect(e).toEqual([]);
+});
+test('gráfico: solo salen los periodos que enseñan algo distinto y no se borra nada',async({page})=>{
+  const e=await abrir(page);const botones=()=>page.locator('#rCat button').evaluateAll(b=>b.map(x=>x.dataset.v));
+  const con=async(creado,movs)=>{await page.evaluate(([c,m])=>{const d=JSON.parse(localStorage.presu);d.creado=c;d.movimientos=m;localStorage.presu=JSON.stringify(d);},[iso(creado),movs.map(n=>({id:'x'+n,tipo:'gasto',cat:'Ocio',importe:10,desc:'x',cuenta:'a',fecha:iso(n),ts:1}))]);await page.reload();await page.locator('.barra button[data-v="resumen"]').click();};
+  await con(150,[0]);expect(await botones()).toEqual([]);
+  await con(150,[0,10]);expect(await botones()).toEqual(['periodo','ult']);
+  await con(150,[0,10,100]);expect(await botones()).toEqual(['periodo','ult','todo']);
+  await page.locator('#rCat button[data-v="todo"]').click();await expect(page.locator('#rcCentro')).toContainText('30,00');
+  await page.locator('#rCat button[data-v="ult"]').click();await expect(page.locator('#rcCentro')).toContainText('20,00');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.presu).movimientos.length)).toBe(3);expect(e).toEqual([]);
 });

@@ -2840,7 +2840,17 @@ function panelApuntar(c=calcularVista(D)){
       document.querySelectorAll('.mint-presets [data-importe]').forEach(b=>b.onclick=()=>{F.importe=String(b.dataset.importe);$('aImp').value=F.importe;$('aError').hidden=true;$('aImp').removeAttribute('aria-invalid');actualizarPrev();uxMarca($('aImp'),'luz-pop');});
       segmento('aTipo', v => { if (v === F.tipo) return; F = cambiarTipoEntrada(F, v); pintarApp(); });
       $('aImp').oninput = e => { F.importe = e.target.value; $('aError').hidden = true; $('aImp').removeAttribute('aria-invalid'); actualizarPrev(); };
-      if ($('aDesc')) $('aDesc').oninput = e => { F.desc = e.target.value; };
+      const marcarCat = () => document.querySelectorAll('#aCats .cat-t[data-v]').forEach(x => { x.classList.toggle('on', x.dataset.v === F.cat); x.setAttribute('aria-pressed',String(x.dataset.v === F.cat)); });
+      if ($('aDesc')) $('aDesc').oninput = e => {
+        F.desc = e.target.value;
+        // Si no has elegido tú la categoría, se marca sola. Lo que tú tocas siempre manda.
+        if (F.tipo !== 'gasto' || F.catMano) return;
+        const k = categoriaEscrita(F.desc);
+        if (k === F.cat) return;
+        F.cat = k; marcarCat();
+        const el = k && document.querySelector('#aCats .cat-t.on'), fila = $('aCats');
+        if (el && fila) { fila.scrollTo({ left: Math.max(0, el.offsetLeft - fila.clientWidth / 2 + el.offsetWidth / 2), behavior: uxReducido() ? 'auto' : 'smooth' }); uxMarca(el, 'ux-selected'); }
+      };
       // Traspaso: de dónde y a dónde (si eliges la misma, se cambia la otra)
       document.querySelectorAll('#aDe .chip').forEach(b => b.onclick = () => {
         F.cuenta = b.dataset.v;
@@ -2853,11 +2863,11 @@ function panelApuntar(c=calcularVista(D)){
       });
       // Categorías: se marcan sin volver a pintar (así la fila no salta al principio)
       document.querySelectorAll('#aCats .cat-t[data-v]').forEach(b => b.onclick = () => {
-        F.cat = F.cat === b.dataset.v ? '' : b.dataset.v;
-        document.querySelectorAll('#aCats .cat-t[data-v]').forEach(x => { x.classList.toggle('on', x.dataset.v === F.cat); x.setAttribute('aria-pressed',String(x.dataset.v === F.cat)); });
+        F.cat = F.cat === b.dataset.v ? '' : b.dataset.v; F.catMano = true;
+        marcarCat();
       });
       // ＋ verde al final: crear una categoría sin salir de Apuntar (lo escrito se queda y la nueva sale marcada)
-      if ($('aCatMas')) $('aCatMas').onclick = () => hojaCategoria(null, n => { F.cat = n; pintarApp(); });
+      if ($('aCatMas')) $('aCatMas').onclick = () => hojaCategoria(null, n => { F.cat = n; F.catMano = true; pintarApp(); });
       const catOn = document.querySelector('#aCats .cat-t.on');
       if (catOn && entradaAbierta) $('aCats').scrollLeft = Math.max(0, catOn.offsetLeft - $('aCats').clientWidth / 2 + catOn.offsetWidth / 2);
       document.querySelectorAll('#aCuentas .chip').forEach(b => b.onclick = () => {
@@ -2870,7 +2880,7 @@ function panelApuntar(c=calcularVista(D)){
         guardarMovimiento();
       };
       document.querySelectorAll('#aAtajos .chip[data-i]').forEach(b => b.onclick = () => {
-        const m = atajos[+b.dataset.i]; F.desc = m.desc; F.cat = m.cat || ''; F.cuenta = cuentaApp(m.cuenta);
+        const m = atajos[+b.dataset.i]; F.desc = m.desc; F.cat = m.cat || ''; F.catMano = true; F.cuenta = cuentaApp(m.cuenta);
         pintarApp(); $('aImp').focus();
       });
       $('aCambiarFecha').onclick = () => {
@@ -2996,6 +3006,11 @@ function vistaInicio() {
   const tarjetaObj = objHecho ? `<div class="tarjeta cuadra-aviso"><div class="ca-txt"><b>🎉 ¡Ya tienes los ${eur(objHecho.meta)} de ${esc(objHecho.nombre)}!</b>
       <span>Lo has conseguido ${objHecho.emoji || '🎯'}. Cuando lo compres, pulsa «Usar el dinero» y se apunta solo.</span></div>
       <div class="ca-bot"><button class="mini-b si" id="iObj">Usar el dinero</button><button class="mini-b" id="iObjNo">Más tarde</button></div></div>` : '';
+  // 🤖 «Parece que pagas esto siempre»: una sola propuesta y solo si no hay nada más pendiente en Inicio
+  const fijoVisto = !vuelta && !p && !cubrir && !sobra && !neg && !efNeg && !objHecho ? memoVista('inicio:fijo', () => fijoDetectado(h)) : null;
+  const tarjetaFijo = fijoVisto ? `<div class="tarjeta cuadra-aviso" id="iFijoCaja"><div class="ca-txt"><b>🔁 Pagas ${esc(fijoVisto.nombre)} cada ${fijoVisto.frec === 'mes' ? 'mes' : 'semana'}, ¿verdad?</b>
+      <span>${eur(fijoVisto.importe)} ${fijoVisto.frec === 'mes' ? 'el día ' + fijoVisto.dia : 'los ' + DIAS_NOMBRE[fijoVisto.dia]}. Si quieres, Pre$u lo resta solo y ya no tienes que apuntarlo.</span></div>
+      <div class="ca-bot"><button class="mini-b si" id="iFijoSi">Sí, hazlo tú</button><button class="mini-b" id="iFijoNo">No</button></div></div>` : '';
   const panel=panelApuntar(c), derivados=derivadosInicio(h);
   const diasRestantes = Math.max(1, Math.round((aUTC(c.fin) - aUTC(h)) / 864e5) + 1);
   const proximoCobro=derivados.proximoCobro, diasCobro=proximoCobro?Math.round((aUTC(proximoCobro)-aUTC(h))/864e5):null;
@@ -3038,7 +3053,7 @@ ${panel.html}    <div class="inicio-metricas">
     ${(fg => fg ? `<div class="tarjeta cuadra-aviso"><div class="ca-txt"><b>💸 ${fg.queda > 0 ? 'Lo que repartías se acaba el ' + fechaLarga(fg.hasta) : 'Lo que repartías se acaba ' + (mes ? 'este mes' : 'esta semana')}</b>
       <span>Ahora son ${eur(fg.cuota)} ${mes ? 'al mes' : 'a la semana'} de ${fg.tipo === 'inicial' ? 'lo que tenías' : 'tus ahorros'}. Desde el ${fechaCorta(siguientePeriodo(fg.ult, D.periodo))} ya no se sumarán${fg.queda > 0 ? '. ¿Lo alargamos?' : '.'}</span></div>
       <div class="ca-bot">${fg.queda > 0 ? '<button class="mini-b si" id="iAlargar">Alargar</button><button class="mini-b" id="iAlargarNo">No hace falta</button>' : '<button class="mini-b" id="iAlargarNo">Entendido</button>'}</div></div>` : '')(vuelta ? null : fgA)}
-    ${vuelta ? '' : tarjetaObj + tarjetaCubrir + tarjetaNeg + tarjetaEf + tarjetaSobra}
+    ${vuelta ? '' : tarjetaObj + tarjetaCubrir + tarjetaNeg + tarjetaEf + tarjetaSobra + tarjetaFijo}
     ${(j => j ? `<div class="tarjeta cuadra-aviso justo-aviso"><div class="ca-txt"><b>⚠️ ${mes ? 'El mes que viene' : 'La semana que viene'} irás justo</b>
       <span>${j.x < -0.004 ? 'Te faltarán unos ' + eur(-j.x) : 'Te quedarán unos ' + eur(j.x)} ${textoRango(j.sig, j.fin).replace(/^Del/, 'del')}, porque tienes ${j.progs.map(m => '📌 ' + esc(m.desc) + ' (' + eur(m.importe) + ')').join(', ')}.</span></div>
       <div class="ca-bot"><button class="mini-b si" id="iJustoVer">Ver</button><button class="mini-b" id="iJustoNo">Entendido</button></div></div>` : '')(vuelta ? null : justo)}
@@ -3105,6 +3120,13 @@ ${panel.html}    <div class="inicio-metricas">
       if ($('iSobra')) $('iSobra').onclick = () => hojaApartarSobra(sobra);
       if ($('iJustoVer')) $('iJustoVer').onclick = () => { calVer = 0; irA('calendario'); };
       if ($('iJustoNo')) $('iJustoNo').onclick = () => { D.justoVisto = justo.sig; guardarDatos(); pintarApp(); };
+      if ($('iFijoSi')) $('iFijoSi').onclick = () => {
+        const f = fijoVisto, manana = masDias(h, 1);
+        // Desde el día siguiente al último pago: lo ya apuntado no se cuenta dos veces
+        D.fijos.push({ id: nuevoId(), desde: f.ultima >= h ? manana : h, emoji: emojiCat(f.cat || 'Otros'), nombre: f.nombre, importe: f.importe, frec: f.frec, dia: f.dia, cuenta: cuentaApp(f.cuenta) });
+        guardarDatos(); aviso('Hecho ✓ Lo puedes cambiar en Ajustes → Gastos fijos'); pintarApp();
+      };
+      if ($('iFijoNo')) $('iFijoNo').onclick = () => { D.fijoNo = Object.assign({}, D.fijoNo, { [fijoVisto.k]: true }); guardarDatos(); aviso('Vale, no te lo vuelvo a preguntar'); pintarApp(); };
       if ($('iSobraNo')) $('iSobraNo').onclick = () => { D.sobraVisto = { p: c.ini, cant: sobra }; guardarDatos(); aviso('Vale, se queda para gastar'); pintarApp(); };
       if ($('iCuadrarMes')) $('iCuadrarMes').onclick = () => { D.cuadreMensual = true; D.cuadreAplazado = masDias(hoyIso(), 27); guardarDatos(); aviso('Vale: te lo preguntaremos una vez al mes'); pintarApp(); };
       // (q10) si lo cierras 3 veces seguidas, una vez al mes
@@ -3742,6 +3764,56 @@ function categoriaPara(comercio) {
   if (rec && D.categorias.includes(rec.cat)) return rec.cat;
   const p = PISTAS.find(([c, re]) => D.categorias.includes(c) && re.test(k));
   return p ? p[0] : D.categorias.includes('Otros') ? 'Otros' : D.categorias[D.categorias.length - 1];
+}
+// 🤖 Al escribir el concepto a mano: 1) lo que elegiste la última vez con ese nombre; 2) palabras normales; 3) comercios conocidos.
+// Si no lo sabe, devuelve '' y todo sigue como siempre.
+const PISTAS_MANO = [
+  ['Súper', /\b(s[uú]per|compra|supermercado)\b/],
+  ['Comida', /\b(cena|comida|almuerzo|desayuno|merienda|bocata|bocadillo|men[uú]|caf[eé]|restaurante|kebab|pizza|hamburguesa)\b/],
+  ['Transporte', /\b(tren|autob[uú]s|bus|metro|gasolina|gasoil|peaje|taxi|parking|billete)\b/],
+  ['Ocio', /\b(cine|concierto|entrada|entradas|videojuego|juego|teatro|partido)\b/],
+  ['Fiesta', /\b(fiesta|copa|copas|cubata|discoteca|cerveza|cervezas)\b/],
+  ['Suscripciones', /\b(netflix|spotify|hbo|disney|icloud|youtube|amazon prime|suscripci[oó]n)\b/],
+  ['Salud', /\b(farmacia|m[eé]dico|dentista|gimnasio|medicina|medicinas)\b/],
+  ['Ropa', /\b(ropa|camiseta|pantal[oó]n|zapatillas|zapatos|chaqueta|sudadera)\b/],
+  ['Regalos', /\b(regalo|regalos)\b/],
+  ['Estudios', /\b(libro|libros|apuntes|fotocopias|matr[ií]cula|academia)\b/],
+  ['Casa', /\b(alquiler|luz|agua|internet|muebles|ikea)\b/]
+];
+function categoriaEscrita(texto) {
+  const k = String(texto || '').trim().toLowerCase();
+  if (k.length < 3) return '';
+  let u = null;
+  D.movimientos.forEach(m => { if (m.tipo === 'gasto' && !m.deuda && !m.objetivo && (m.desc || '').trim().toLowerCase() === k && D.categorias.includes(m.cat) && (!u || (m.ts || 0) >= (u.ts || 0))) u = m; });
+  if (u) return u.cat;
+  const rec = (D.comercios || {})[k];
+  if (rec && D.categorias.includes(rec.cat)) return rec.cat;
+  const p = PISTAS_MANO.find(([c, re]) => D.categorias.includes(c) && re.test(k)) || PISTAS.find(([c, re]) => D.categorias.includes(c) && re.test(k.replace(/\bresto\b/g, '')));
+  return p ? p[0] : '';
+}
+// 🤖 Gastos que se repiten y aún no son fijos. Solo se propone: nunca se añade sin que la persona diga que sí.
+// Cada mes: 2 veces con el mismo importe, o 3 con importe parecido. Cada semana: 4 veces casi iguales.
+function fijoDetectado(h = hoyIso()) {
+  const g = new Map(), desde = masDias(h, -130), no = D.fijoNo || {};
+  const yaFijo = D.fijos.filter(x => !x.hasta || x.hasta >= h).map(x => x.nombre.trim().toLowerCase());
+  D.movimientos.forEach(m => {
+    if (m.tipo !== 'gasto' || m.hucha || m.objetivo || m.deuda || m.reparto || m.repartirHasta || (m.origen && m.origen !== 'applepay') || m.cat === 'Descuadre' || !(m.importe >= 1) || m.fecha > h || m.fecha < desde) return;
+    const k = (m.desc || '').trim().toLowerCase();
+    if (!k || no[k] || k === (m.cat || '').toLowerCase() || yaFijo.includes(k)) return;
+    if (!g.has(k)) g.set(k, []); g.get(k).push(m);
+  });
+  let mejor = null;
+  g.forEach((l, k) => {
+    l.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
+    const n = l.length, ult = l[n - 1], pasos = l.slice(1).map((m, i) => Math.round((aUTC(m.fecha) - aUTC(l[i].fecha)) / 864e5));
+    const parecido = q => l.every(m => Math.abs(m.importe - ult.importe) <= Math.max(.01, ult.importe * q));
+    const quieto = Math.round((aUTC(h) - aUTC(ult.fecha)) / 864e5);
+    let frec = '';
+    if (n >= 2 && pasos.every(x => x >= 26 && x <= 35) && quieto <= 35 && (parecido(0) || n >= 3 && parecido(.15))) frec = 'mes';
+    else if (n >= 4 && pasos.every(x => x >= 6 && x <= 8) && quieto <= 8 && parecido(.05)) frec = 'semana';
+    if (frec && (!mejor || ult.importe > mejor.importe)) mejor = { k, frec, nombre: ult.desc.trim().slice(0, 30), importe: ult.importe, cat: ult.cat, cuenta: ult.cuenta, ultima: ult.fecha, dia: frec === 'mes' ? +ult.fecha.slice(8) : diaSemana(ult.fecha), n };
+  });
+  return mejor;
 }
 function cuentaPara(comercio, tarjeta) {
   // 1) la tarjeta con la que se pagó, si se llama como una cuenta; 2) la de la última vez en ese comercio; 3) la última usada
@@ -4747,6 +4819,17 @@ function colorCat(k) {
   let hsh = 0; for (const ch of k) hsh = (hsh * 31 + ch.codePointAt(0)) >>> 0;   // categoría quitada que sigue en lo apuntado
   return PALETA[hsh % PALETA.length];
 }
+// (23/12, pedido por Carles) Botones del gráfico: solo salen los que enseñan algo distinto. Los gastos se guardan todos siempre.
+const enGraficoCat = m => m.tipo === 'gasto' && !m.hucha && !m.objetivo && m.origen !== 'repartoNeg' && m.importe > 0;
+function modosCat() {
+  const P = D.periodo, mes = P === 'mes', act = inicioPeriodo(hoyIso(), P), primero = fechaMin();
+  let ini = act; for (let k = 1; k < (mes ? 6 : 8); k++) ini = periodoAnterior(ini, P);
+  const hay = (a, b) => D.movimientos.some(m => enGraficoCat(m) && m.fecha >= primero && m.fecha >= a && m.fecha < b);
+  const l = [['periodo', mes ? 'Mes' : 'Semana']];
+  if (hay(ini, act)) l.push(['ult', mes ? '6 meses' : '8 semanas']);
+  if (hay('', ini)) l.push(['todo', 'Todo']);
+  return l;
+}
 // Desde y hasta del gráfico según lo elegido
 function rangoCat(c) {
   const P = D.periodo, act = inicioPeriodo(hoyIso(), P), primero = fechaMin();
@@ -4836,6 +4919,8 @@ function vistaResumen() {
 
   // Gasto por categoría (lo pagado con la hucha va aparte)
   // «Desde el principio» llega hasta el final de este periodo: lo apuntado para semanas o meses futuros aún no cuenta
+  const modos = modosCat();
+  if (!modos.some(([k]) => k === resCat.modo)) { resCat = { modo: 'periodo', off: 0 }; resSel = null; }
   const rc = rangoCat(c);
   const gastos = D.movimientos.filter(m => m.tipo === 'gasto' && !m.hucha && !m.objetivo && m.origen !== 'repartoNeg' && m.fecha <= rc.fin && m.fecha >= rc.ini);
   const porCat = {};
@@ -4881,7 +4966,7 @@ function vistaResumen() {
 
       <div class="tarjeta" id="rCatTarj">
         <h2 class="tit-tarjeta">En qué gastas</h2>
-        ${seg('rCat', [['periodo', mes ? 'Mes' : 'Semana'], ['ult', mes ? '6 meses' : '8 semanas'], ['todo', 'Todo']], resCat.modo)}
+        ${modos.length > 1 ? seg('rCat', modos, resCat.modo) : ''}
         ${resCat.modo === 'periodo' ? `<div class="nav-per cat-nav"><button id="rcAnt" aria-label="Anterior" class="${rc.primero ? 'apagado' : ''}">${FLECHA}</button>
           <div class="centro"><b>${rc.actual ? (mes ? 'Este mes' : 'Esta semana') : resCat.off === 1 ? (mes ? 'El mes pasado' : 'La semana pasada') : 'Hace ' + resCat.off + (mes ? ' meses' : ' semanas')}</b><span>${rc.texto}</span></div>
           <button id="rcSig" aria-label="Siguiente" class="${rc.actual ? 'apagado' : ''}">${FLECHA_DER}</button></div>`
@@ -4922,7 +5007,7 @@ function vistaResumen() {
       montarObjetivos($('rObjetivos'));
       if ($('rCuadraNo')) $('rCuadraNo').onclick = () => hojaCuadrar();
       if ($('rCuadraSi')) $('rCuadraSi').onclick = () => { D.cuadrado = hoyIso(); guardarDatos(); aviso('Perfecto, todo cuadra ✓'); pintarApp(); };
-      segmento('rCat', v => { if (v === resCat.modo) return; resCat = { modo: v, off: 0 }; resSel = null; repintarCat(); });
+      if ($('rCat')) segmento('rCat', v => { if (v === resCat.modo) return; resCat = { modo: v, off: 0 }; resSel = null; repintarCat(); });
       if ($('rcAnt')) $('rcAnt').onclick = () => { if (rc.primero) return; resCat.off++; resSel = null; repintarCat(); };
       if ($('rcSig')) $('rcSig').onclick = () => { if (rc.actual) return; resCat.off--; resSel = null; repintarCat(); };
       // Tocar un trozo (o una fila de la lista): se resalta y sale en el centro; otra vez, se quita

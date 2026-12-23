@@ -112,7 +112,10 @@ test('feedback de presión sin disparar acciones al arrastrar o cancelar',async 
   expect(errores).toEqual([]);
 });
 test('segmento animado sobre DOM renovado, estado seleccionado y movimiento reducido',async ({page})=>{
-  const errores=await iniciar(page),antes=await estado(page);
+  const errores=await iniciar(page);
+  // Desde presu-v15 solo salen los periodos con gastos distintos: hacen falta gastos de hace 10 y 100 días.
+  await page.evaluate(()=>{const f=n=>{const y=new Date();y.setDate(y.getDate()-n);return y.toLocaleDateString('sv-SE');},d=JSON.parse(localStorage.getItem('presu'));d.creado=f(150);d.movimientos=[0,10,100].map(n=>({id:'s'+n,tipo:'gasto',cat:'Comida',importe:5,desc:'x',cuenta:'a',fecha:f(n),ts:1}));localStorage.setItem('presu',JSON.stringify(d));});
+  await page.reload();await page.locator('#iApuntar').waitFor();const antes=await estado(page);
   await page.locator('.barra button[data-v=resumen]').click();
   await expect(page.locator('#rCat')).toBeVisible();
   await page.evaluate(()=>{
